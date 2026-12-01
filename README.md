@@ -12,6 +12,8 @@
   </p>
 
   <p>
+    <a href="https://link.jbxx.de"><strong>🌐 官方网站 (link.jbxx.de)</strong></a> ·
+    <a href="https://link.jbxx.de/help/"><strong>📖 在线 GIF 帮助中心</strong></a> ·
     <a href="#-界面设计预览">界面预览</a> ·
     <a href="#-核心技术特性图文--实操动图">核心黑科技</a> ·
     <a href="#-与原版能力对比">原版对比</a> ·

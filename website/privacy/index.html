@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-palette="porcelain">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>隐私安全与开源合规声明 · OU LINK 官方网站</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="/" class="brand-link">
+        <img src="/assets/favicon.png" alt="OU LINK" />
+        <span>OU LINK</span>
+        <span class="brand-tag">隐私与合规</span>
+      </a>
+      <nav class="nav-menu">
+        <a href="/">官网首页</a>
+        <a href="/help/">使用帮助中心</a>
+        <a href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener">GitHub 源码</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" data-toggle-theme aria-label="切换日夜主题">☾</button>
+        <a class="btn btn-primary" href="/#downloads">下载客户端</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:860px;padding:56px 24px 96px">
+    <div class="section-kicker">Privacy & Security Whitepaper</div>
+    <h1 class="section-title">隐私安全架构与开源许可声明</h1>
+    <p class="section-desc" style="margin-bottom:36px">
+      OU LINK 从架构设计之初即奉行「最小数据接触」原则：不设用户账号数据库、不上传本地设备备注、代码 100% 公开可审计。
+    </p>
+
+    <ul class="tech-list">
+      <li>
+        <strong>1. 零账号体系与纯本地数据存储</strong>
+        <span>OU LINK 移除了全部账号注册、登录、云端地址簿同步及会话审计上报接口。你在客户端内保存的「最近连接历史」、「快捷设备列表」及设备备注名仅保存在你本机操作系统的用户配置目录中，不会上传至任何远程服务器。</span>
+      </li>
+      <li>
+        <strong>2. 端到端加密通信（Ed25519 + NaCl）</strong>
+        <span>信令握手阶段通过内置的 <code>Ed25519</code> 非对称公钥严格校验证书合法性，防止中间人劫持；桌面视频流、音频、剪贴板与文件传输全程使用会话协商密钥进行端到端加密，即便经过中继服务器转发，服务器也仅能看到密文数据包，无法窥探任何屏幕内容或输入指令。</span>
+      </li>
+      <li>
+        <strong>3. 一次性动态验证码与受控端主动授权</strong>
+        <span>每次会话均需校验受控端本机生成的动态验证码，或由受控端用户在屏幕前主动点击「接受」授权；会话断开后控制端无法静默恢复访问（除非受控端用户主动配置了本机固定密码）。</span>
+      </li>
+      <li>
+        <strong>4. 开源合规与许可证说明（GNU AGPL-3.0）</strong>
+        <span>OU LINK 基于优秀开源项目 <a href="https://github.com/rustdesk/rustdesk" target="_blank" rel="noopener" style="text-decoration:underline">rustdesk/rustdesk</a> 进行二次开发，完整保留并遵循 <strong>GNU Affero General Public License v3.0 (AGPL-3.0)</strong> 协议在 <a href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener" style="text-decoration:underline">GitHub 仓库</a> 公开全部客户端定制源代码与服务端部署脚本。</span>
+      </li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>OU LINK</strong> · 开源透明 · 端到端加密保护</span>
+      <div class="footer-links">
+        <a href="/">官网首页</a>
+        <a href="/help/">图文帮助中心</a>
+        <a href="https://github.com/cshaizhihao/OU-LINK/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0 许可证全文</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

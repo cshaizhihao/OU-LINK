@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-palette="porcelain">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OU LINK 官方网站 · 防代理断连 · 超高码率真彩开源远程桌面</title>
+  <meta name="description" content="OU LINK 是基于 RustDesk 内核深度重构的跨平台远程桌面客户端（macOS / Windows / Android），具备内核级物理网卡直绑防代理/TUN掉线、100Mbps+ 120Hz YUV 4:4:4 原画传输与纯免登录零配置体验。" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="/" class="brand-link">
+        <img src="/assets/favicon.png" alt="OU LINK" />
+        <span>OU LINK</span>
+        <span class="brand-tag">v1.5.3 Open Source</span>
+      </a>
+      <nav class="nav-menu">
+        <a href="#proxy-engine">防断连原理</a>
+        <a href="#display-engine">120Hz 原画</a>
+        <a href="#craft-ui">交互设计</a>
+        <a href="#compare">对比评测</a>
+        <a href="#downloads">多端下载</a>
+        <a href="#self-host">私有部署</a>
+        <a href="/help/">图文帮助</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" data-toggle-theme aria-label="切换日夜主题">☾</button>
+        <a class="btn btn-outline" href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener">GitHub 源码</a>
+        <a class="btn btn-primary" href="#downloads">免费下载</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Showcase -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span class="status-dot"></span>
+          <span>免注册 · 免登录 · 内置加密节点即开即连 · AGPL-3.0 开源透明</span>
+        </div>
+        <img class="hero-mascot" src="/assets/logo.png" alt="OU LINK 吉祥物" />
+        <h1 class="hero-title">不断连的远程桌面，<br />本该如此纯粹。</h1>
+        <p class="hero-lead">
+          专为跨网远程运维、协助他人反复开关调试代理软件（Clash Verge / Mihomo / Sing-box / 旁路由网关）、以及高分屏代码编写与设计审稿打造。内核级物理网卡直绑守护，告别一开 TUN 模式即断线失联的顽疾。
+        </p>
+
+        <div class="hero-cta-group">
+          <a id="hero-primary-dl" class="btn btn-primary btn-lg" href="#downloads">立即下载多平台客户端</a>
+          <a class="btn btn-outline btn-lg" href="/help/">查看 GIF 实操指南</a>
+        </div>
+        <div class="hero-meta">
+          <span>支持 macOS (Apple Silicon / Intel)</span>
+          <span>·</span>
+          <span>Windows 10 / 11 (单文件免安装 / 服务版)</span>
+          <span>·</span>
+          <span>Android 64位客户端</span>
+        </div>
+
+        <!-- Live Interactive Client Simulator -->
+        <div class="simulator-wrap">
+          <div class="sim-caption-bar">
+            <span>👇 在线实时交互预览：点击窗口右上角 4 颗色点、日夜按钮或右侧「快捷」卷帘体验真实客户端手感</span>
+            <span>演示识别码均已脱敏</span>
+          </div>
+          <div class="sim-window">
+            <div class="sim-titlebar">
+              <div class="traffic-lights">
+                <span class="tl red"></span>
+                <span class="tl yellow"></span>
+                <span class="tl green"></span>
+              </div>
+              <div class="sim-toolbar">
+                <div class="palette-pill" title="点击实时切换 4 套工作室配色">
+                  <span class="swatch-dot active" style="background:#27272a" data-set-palette="porcelain" title="白瓷曜石"></span>
+                  <span class="swatch-dot" style="background:#e05246" data-set-palette="coral" title="奶牛珊瑚"></span>
+                  <span class="swatch-dot" style="background:#10b981" data-set-palette="jade" title="松林翡翠"></span>
+                  <span class="swatch-dot" style="background:#d96b38" data-set-palette="terracotta" title="暖砂陶土"></span>
+                </div>
+                <button class="icon-btn" style="width:28px;height:28px;font-size:13px" data-toggle-theme>☾</button>
+                <a class="icon-btn" style="width:28px;height:28px;font-size:13px" href="/help/" title="打开帮助中心">?</a>
+              </div>
+            </div>
+
+            <div class="sim-body">
+              <div class="sim-main">
+                <!-- Upper Host Card -->
+                <div class="sim-card">
+                  <div class="sim-card-head">
+                    <div class="sim-host-brand">
+                      <img src="/assets/favicon.png" alt="icon" />
+                      <span>本机信息</span>
+                      <span class="online-badge">● 在线</span>
+                    </div>
+                  </div>
+                  <div class="sim-wells">
+                    <div class="sim-well">
+                      <div class="sim-well-label">本机 ID</div>
+                      <div class="sim-well-row">
+                        <span class="sim-id-num mono">612 809 347</span>
+                        <button id="sim-copy-btn" class="mini-pill-btn" type="button">复制</button>
+                      </div>
+                    </div>
+                    <div class="sim-well">
+                      <div class="sim-well-label">验证码</div>
+                      <div class="sim-well-row">
+                        <span class="sim-code-val mono">k9M4x2</span>
+                        <span style="font-size:12px;color:var(--text-muted)">端到端加密</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Lower Connect Card -->
+                <div class="sim-card">
+                  <div class="sim-card-head">
+                    <strong style="font-size:14px">远程连接</strong>
+                    <div class="seg-bar">
+                      <button type="button" class="seg-item active">控制桌面</button>
+                      <button type="button" class="seg-item">文件传输</button>
+                      <button type="button" class="seg-item">远程终端</button>
+                      <button type="button" class="seg-item">端口转发</button>
+                    </div>
+                  </div>
+
+                  <div class="cmd-capsule">
+                    <input id="sim-remote-input" class="mono" type="text" value="888 204 519" aria-label="远程设备 ID" />
+                    <a href="#downloads" class="cmd-connect-btn" style="display:inline-flex;align-items:center">连接 →</a>
+                  </div>
+
+                  <div class="sim-foot">
+                    <span>支持「免密请求对方同意」一键连接</span>
+                    <div class="recent-chips">
+                      <span class="r-chip mono" data-fill-id="888 204 519">● 设计工作站-Win</span>
+                      <span class="r-chip mono" data-fill-id="731 502 994">● 旁路由测试机</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Collapsible Roller-Blind Drawer -->
+              <div class="sim-drawer-wrap">
+                <div id="sim-drawer-handle" class="sim-handle" title="点击展开或收起快捷设备卷帘">‹ 快捷</div>
+                <div id="sim-drawer-panel" class="sim-drawer">
+                  <div class="sim-drawer-inner">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                      <strong style="font-size:13px">快捷设备</strong>
+                      <span style="font-size:11px;color:var(--text-muted)">点选回填</span>
+                    </div>
+                    <div class="drawer-peer" data-fill-id="888 204 519">
+                      <div>
+                        <strong>● 设计工作站-Win</strong>
+                        <span class="mono">888 204 519</span>
+                      </div>
+                      <span class="pill-yes">连接</span>
+                    </div>
+                    <div class="drawer-peer" data-fill-id="731 502 994">
+                      <div>
+                        <strong>● 旁路由测试机</strong>
+                        <span class="mono">731 502 994</span>
+                      </div>
+                      <span class="pill-yes">连接</span>
+                    </div>
+                    <div class="drawer-peer" data-fill-id="509 118 263">
+                      <div>
+                        <strong>● 办公 MacBook</strong>
+                        <span class="mono">509 118 263</span>
+                      </div>
+                      <span class="pill-yes">连接</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Highlights Bento -->
+    <section class="section" id="highlights">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Core Architecture</div>
+          <h2 class="section-title">围绕真实技术支持与高频办公痛点重构</h2>
+          <p class="section-desc">不堆砌臃肿的商业营销模块，每一项底层改动都直接服务于连接稳定性、画面清晰度与隐私自主权。</p>
+        </div>
+
+        <div class="bento-grid-3">
+          <div class="bento-card">
+            <div class="bento-icon">🛡️</div>
+            <h3>物理网卡强绑 · 代理免疫</h3>
+            <p>内核级识别真实以太网与 Wi-Fi 出口，过滤 <code>utun / Mihomo / Wintun</code> 虚拟隧道接口。被控端反复开关系统代理与全局 TUN 依然稳连零中断。</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">💎</div>
+            <h3>120Hz 高刷 · YUV 4:4:4 真彩</h3>
+            <p>解锁 5000% 峰值码率（支持 50–120Mbps+ 传输）与 4:4:4 全色度采样，远程阅读 IDE 彩色代码与终端小字彻底告别红蓝彩边模糊。</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">⚡</div>
+            <h3>macOS 硬编脉冲限幅稳帧</h3>
+            <p>修补 FFmpeg <code>VideoToolbox</code> 动态码率更新机制，启用 <code>DataRateLimits</code> 约束并禁用 B 帧重排，大幅改善切屏与滚动卡顿。</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">🔒</div>
+            <h3>纯免登录 · 零云端账号库</h3>
+            <p>彻底移除账号注册登录体系与云端地址簿上报。无后台用户数据库，所有历史会话与快捷设备备注 100% 存储在你自己的设备本地。</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">🚀</div>
+            <h3>内置加密信令 · 打开即连</h3>
+            <p>客户端预置专属信令/中继服务与 <code>Ed25519</code> 强验签公钥。发给朋友或客户双击直接显示识别码，无需手动配置任何服务器参数。</p>
+          </div>
+          <div class="bento-card">
+            <div class="bento-icon">📱</div>
+            <h3>移动端应急运维快捷栏</h3>
+            <p>Android 端内置 <code>Win+R / Spotlight</code>、<code>Alt+Tab</code>、任务管理器呼出及「剪贴板按键流注入」，手机单手即可输入长订阅链接与排错指令。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deep Dive 1: Proxy Immunity -->
+    <section class="section" id="proxy-engine">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Network Isolation Engine</div>
+          <h2 class="section-title">深度解析：为什么对方开 TUN 虚拟网卡，OU LINK 依然不会断线？</h2>
+          <p class="section-desc">
+            帮他人配置 Clash Verge、Mihomo 或 Sing-box 是远程协助中最常见的崩溃场景：一旦开启 TUN 增强模式，虚拟网卡接管 <code>0.0.0.0/0</code> 路由或分配 <code>198.18.0.0/15</code> Fake-IP，常规远控数据包瞬间被卷入未就绪的代理链路导致死锁失联。
+          </p>
+        </div>
+
+        <div class="media-frame" style="margin-bottom:32px">
+          <img src="/assets/arch-proxy-immune.png" alt="物理网卡直绑防代理断连架构图" />
+          <div class="media-caption">
+            <span>传统远控路由劫持断线 vs OU LINK 三层物理网卡硬件直绑（<code>libs/hbb_common/src/phys_net.rs</code>）</span>
+            <span>自动识别 · 零手动配置</span>
+          </div>
+        </div>
+
+        <div class="split-showcase">
+          <ul class="tech-list">
+            <li>
+              <strong>第一层：操作系统路由表硬件溯源</strong>
+              <span>Windows 端通过 <code>GetIpForwardTable</code> 与 <code>GetIfEntry</code> 遍历跃点数，精准锁定真实物理默认网关并过滤虚拟适配器；macOS 端自动绕开全部 <code>utun*</code> 虚拟隧道锁定活跃物理接口（如 <code>en0</code>）。</span>
+            </li>
+            <li>
+              <strong>第二层：Socket 内核级物理接口强绑 + 局域网豁免</strong>
+              <span>对信令握手、UDP 打洞与中继连接统一注入 <code>IP_UNICAST_IF / IPV6_UNICAST_IF</code>（Windows）及 <code>IP_BOUND_IF / IPV6_BOUND_IF</code>（macOS），同时智能识别同子网内网 IP 与 Tailscale <code>100.64.0.0/10</code> 段直接放行。</span>
+            </li>
+            <li>
+              <strong>第三层：WebRTC 虚拟候选剥离与系统代理绕行</strong>
+              <span>在 ICE 协商阶段自动屏蔽代理虚拟网卡 IP，且内置 HTTP 客户端强制开启 <code>no_proxy</code> 忽略环境变量及注册表系统代理。</span>
+            </li>
+          </ul>
+
+          <div class="media-frame">
+            <img src="/assets/demo-proxy-switch.gif" alt="远程开关 Clash Verge 系统代理与 TUN 不断连动图" />
+            <div class="media-caption">
+              <span>实操动图：远控内反复开启系统代理与 TUN 模式</span>
+              <span>延迟稳定 8ms · 0 掉线</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deep Dive 2: High Bitrate & Craft UI -->
+    <section class="section" id="display-engine">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Ultra HD & Studio UI</div>
+          <h2 class="section-title">原画级超清编码，搭配克制耐看的二创桌面界面</h2>
+          <p class="section-desc">既能在千兆内网与优质直连下跑满 100Mbps+ / 120Hz 真彩画质，也能在 5G 移动热点下一键切入省流低延迟档位。</p>
+        </div>
+
+        <div id="craft-ui" class="media-frame" style="margin-bottom:36px">
+          <img src="/assets/ui-showcase-dual.png" alt="白天白瓷曜石与夜晚深空曜石双模态界面" />
+          <div class="media-caption">
+            <span>左：浅色「白瓷曜石」上下双凹槽布局 · 右：深色「深空曜石」展开右侧快捷设备卷帘</span>
+            <span>内置 4 套配色实时切换</span>
+          </div>
+        </div>
+
+        <div class="split-showcase">
+          <div class="media-frame">
+            <img src="/assets/03-high-bitrate.gif" alt="120Hz 高码率与 YUV 4:4:4 真彩画质调优" />
+            <div class="media-caption">
+              <span>实操动图：拉升峰值码率并开启 YUV 4:4:4 全色度采样</span>
+              <span>消除代码彩字发虚</span>
+            </div>
+          </div>
+
+          <ul class="tech-list">
+            <li>
+              <strong>YUV 4:4:4 像素级文字锐度</strong>
+              <span>常规远控使用的 4:2:0 色度抽样会让深色编辑器上的红、蓝、紫色代码边缘出现模糊毛刺；开启 4:4:4 后每个像素完整保留色度信息，清晰度媲美本地显示器。</span>
+            </li>
+            <li>
+              <strong>无废话「上下分栏 + 右侧卷帘」高效工作流</strong>
+              <span>上半区集中展示本机 ID 与一次性验证码，下半区将「控制桌面、文件传输、远程终端、端口转发」平铺直达；常用设备收进右侧悬浮卷帘，界面干净清爽。</span>
+            </li>
+            <li>
+              <strong>支持从历史机器一键固定快捷连接</strong>
+              <span>连接过一次的设备自动进入本地历史，拉开右侧卷帘点一下 <code>+</code> 即可钉入快捷列表并自定义中文备注名，下次秒连只需一键。</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Matrix -->
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Comparison</div>
+          <h2 class="section-title">与主流商业远控及上游原版全方位对比</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>对比项</th>
+                <th>传统商业闭源远控</th>
+                <th>上游开源原版</th>
+                <th>OU LINK 定制版</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>被控端开关 Clash / Sing-box TUN</strong></td>
+                <td>极易掉线或长时重连</td>
+                <td>路由改写后瞬间卡死断连</td>
+                <td class="cmp-highlight"><span class="pill-yes">✓ 物理网卡直绑全程不断连</span></td>
+              </tr>
+              <tr>
+                <td><strong>账号注册与强制登录</strong></td>
+                <td>强制手机号/实名登录、限制设备数</td>
+                <td>保留官方登录框与云地址簿接口</td>
+                <td class="cmp-highlight"><span class="pill-yes">✓ 纯免登录 · 零云端账号库</span></td>
+              </tr>
+              <tr>
+                <td><strong>商业广告与付费购买弹窗</strong></td>
+                <td>频繁弹窗限速、推销会员</td>
+                <td>顶部提示购买自建专业版链接</td>
+                <td class="cmp-highlight"><span class="pill-yes">✓ 100% 纯净无任何商业入口</span></td>
+              </tr>
+              <tr>
+                <td><strong>首次安装连接配置</strong></td>
+                <td>需双方注册登录绑定</td>
+                <td>自建节点需双方手动填 IP 与公钥</td>
+                <td class="cmp-highlight"><span class="pill-yes">✓ 内置加密信令，双击打开即连</span></td>
+              </tr>
+              <tr>
+                <td><strong>帧率 / 码率 / 色彩上限</strong></td>
+                <td>高刷与 4:4:4 需昂贵专业版订阅</td>
+                <td>免费开放，但默认码率较保守</td>
+                <td class="cmp-highlight"><span class="pill-yes">✓ 免费全开 120Hz / 100Mbps+ / 4:4:4</span></td>
+              </tr>
+              <tr>
+                <td><strong>macOS 硬件编码切屏流畅度</strong></td>
+                <td>一般</td>
+                <td>静止转快速滚动偶发脉冲卡顿</td>
+                <td class="cmp-highlight"><span class="pill-yes">✓ 内置 VideoToolbox 脉冲钳制补丁</span></td>
+              </tr>
+              <tr>
+                <td><strong>移动端输入长订阅链接体验</strong></td>
+                <td>锁屏或剪贴板不通时极难输入</td>
+                <td>仅常规软键盘</td>
+                <td class="cmp-highlight"><span class="pill-yes">✓ 支持剪贴板按键流一键注入</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Downloads Section -->
+    <section class="section" id="downloads">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Downloads</div>
+          <h2 class="section-title">多平台客户端下载</h2>
+          <p class="section-desc">所有发行包均通过 GitHub Actions 透明构建发布，免注册下载即用。</p>
+        </div>
+
+        <div class="dl-grid">
+          <div id="dl-card-mac" class="dl-card">
+            <div>
+              <div class="dl-os">
+                <span> macOS</span>
+                <span class="brand-tag">macOS 11+</span>
+              </div>
+              <p style="margin-top:10px;font-size:14px;color:var(--text-secondary)">
+                原生适配 Apple Silicon (M1–M4) 与 Intel 处理器，支持 <code>ScreenCaptureKit</code> 高刷采集与硬编稳帧。
+              </p>
+            </div>
+            <div class="dl-links">
+              <a class="btn btn-primary" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">下载 Apple Silicon 版 (arm64 .dmg)</a>
+              <a class="btn btn-outline" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">下载 Intel 版 (x86_64 .dmg)</a>
+            </div>
+          </div>
+
+          <div id="dl-card-win" class="dl-card">
+            <div>
+              <div class="dl-os">
+                <span>⊞ Windows</span>
+                <span class="brand-tag">Win 10 / 11 (x64)</span>
+              </div>
+              <p style="margin-top:10px;font-size:14px;color:var(--text-secondary)">
+                提供<strong>单文件免安装绿色版</strong>（发给对方双击即显 ID，用完即走）与支持锁屏无人值守的<strong>标准系统服务版</strong>。
+              </p>
+            </div>
+            <div class="dl-links">
+              <a class="btn btn-primary" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">下载免安装绿色单文件版 (Portable .exe)</a>
+              <a class="btn btn-outline" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">下载系统服务安装版 (Installer .exe)</a>
+            </div>
+          </div>
+
+          <div id="dl-card-android" class="dl-card">
+            <div>
+              <div class="dl-os">
+                <span>🤖 Android</span>
+                <span class="brand-tag">ARM64 APK</span>
+              </div>
+              <p style="margin-top:10px;font-size:14px;color:var(--text-secondary)">
+                独立包名 <code>com.oulink.remote</code>（可与原版共存），内置远程运维快捷键栏与剪贴板字符流注入工具。
+              </p>
+            </div>
+            <div class="dl-links">
+              <a class="btn btn-primary" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">下载 Android 手机/平板版 (.apk)</a>
+              <a class="btn btn-outline" href="/help/#mobile-shortcuts">查看移动端快捷键指南</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Self-Host Deployment Section -->
+    <section class="section" id="self-host">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Self-Hosting</div>
+          <h2 class="section-title">私有信令与中继节点一键自建</h2>
+          <p class="section-desc">
+            客户端默认已内置就绪节点；若你希望为企业或个人部署完全独立的私有服务端，仓库 <code>deploy/</code> 目录提供了自动开启 <code>-k _</code> 强制公钥校验的部署脚本，杜绝外部盗刷带宽。
+          </p>
+        </div>
+
+        <div class="bento-grid-3" style="grid-template-columns: repeat(auto-fit, minmax(420px, 1fr))">
+          <div>
+            <h3 style="font-size:16px;margin-bottom:10px">方式 A：Linux Docker Compose 一键启动</h3>
+            <pre class="code-card"><code>git clone https://github.com/cshaizhihao/OU-LINK.git
+cd OU-LINK/deploy
+docker compose up -d
+
+# 查看自动生成的 Ed25519 公钥
+cat ./data/id_ed25519.pub</code></pre>
+          </div>
+          <div>
+            <h3 style="font-size:16px;margin-bottom:10px">方式 B：Windows Server / 桌面版自动化脚本</h3>
+            <pre class="code-card"><code># 以管理员身份打开 PowerShell 执行：
+Set-ExecutionPolicy Bypass -Scope Process -Force
+.\deploy\install-oulink-server.ps1
+
+# 需放行防火墙端口：TCP 21115-21119, UDP 21116</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detailed FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">FAQ</div>
+          <h2 class="section-title">常见问题解答</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>远程帮朋友设置 Clash Verge / Sing-box 时开启全局 TUN 模式，真的不会掉线吗？</summary>
+            <div class="faq-body">
+              不会。OU LINK 在建立连接时已通过内核 Socket 选项将远控流量直接绑定到真实物理网卡（如以太网或 Wi-Fi），绕过了代理软件创建的虚拟隧道网卡和系统代理端口。即便对方把代理节点配错导致全机断网，只要物理宽带仍在线，你的远控画面就不会掉线。
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>为什么取消了账号登录功能？不登录怎么保存我常连的电脑？</summary>
+            <div class="faq-body">
+              远程控制工具涉及极高设备权限，自建集中式账号数据库既增加用户对设备列表泄露的顾虑，也带来不必要的限制。OU LINK 采用纯本地加密存储：连接过的机器自动保存在本机，你只需拉开窗口右侧「快捷」卷帘点击 <code>+</code> 即可固定常用机器并设置备注名，安全且无需登录。
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>给别人发安装包协助时，选 Windows 绿色版还是标准安装版？</summary>
+            <div class="faq-body">
+              如果是<strong>临时单次协助</strong>，强烈推荐发 <code>portable.exe</code> 免安装绿色版，对方双击打开直接把 9 位 ID 发给你即可，关掉软件即退出；如果是你<strong>自己的长期无人值守主机</strong>（需要重启自启、控制 UAC 管理员弹窗或锁屏界面输入密码），请选择 <code>install.exe</code> 标准安装版。
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>macOS 连接上之后只能看画面不能动鼠标，或者黑屏怎么办？</summary>
+            <div class="faq-body">
+              这是苹果系统的安全限制：当某台 Mac 作为<strong>被控端</strong>时，需要在该 Mac 的「系统设置 › 隐私与安全性」里开启 OU LINK 的「录屏与系统录音」、「辅助功能」和「输入监控」三项开关。详细动态图解请见 <a href="/help/#mac-permissions" style="text-decoration:underline">macOS 权限开启向导</a>。
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img src="/assets/favicon.png" alt="logo" style="width:26px;height:26px;border-radius:7px;background:#fff" />
+        <span><strong>OU LINK</strong> · 基于 RustDesk 二次开发的开源跨平台远程桌面 (GNU AGPL-3.0)</span>
+      </div>
+      <div class="footer-links">
+        <a href="/help/">图文与 GIF 帮助中心</a>
+        <a href="/privacy/">隐私安全与开源声明</a>
+        <a href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/cshaizhihao/OU-LINK/releases" target="_blank" rel="noopener">历史版本下载</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

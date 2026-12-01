@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-palette="porcelain">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>使用帮助中心 · OU LINK 图文与 GIF 实操指南</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="/" class="brand-link">
+        <img src="/assets/favicon.png" alt="OU LINK" />
+        <span>OU LINK</span>
+        <span class="brand-tag">帮助中心</span>
+      </a>
+      <nav class="nav-menu">
+        <a href="/">官网首页</a>
+        <a href="#quick-start">极速远控</a>
+        <a href="#proxy-immune">防代理断连</a>
+        <a href="#high-bitrate">120Hz 高码率</a>
+        <a href="#mac-permissions">macOS 权限</a>
+        <a href="#mobile-shortcuts">手机端快捷栏</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" data-toggle-theme aria-label="切换日夜主题">☾</button>
+        <a class="btn btn-primary" href="/#downloads">下载客户端</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom:80px">
+    <section style="padding:52px 0 28px">
+      <div class="section-kicker">Step-by-Step GIF Tutorials</div>
+      <h1 class="section-title">OU LINK 图文与 GIF 实操使用指南</h1>
+      <p class="section-desc">
+        从首次发起远控、使用右侧快捷设备卷帘，到远程反复调试代理软件不断连、开启 120Hz 真彩画质与配置 macOS 系统权限，所有动图均采用真实界面脱敏录制。
+      </p>
+    </section>
+
+    <!-- 1. Quick Start -->
+    <section id="quick-start" class="section" style="padding:48px 0;scroll-margin-top:72px">
+      <h2 style="font-size:24px;font-weight:800;margin-bottom:20px">一、三秒免登录发起远控 & 快捷设备卷帘</h2>
+      <div class="split-showcase" style="margin-top:0">
+        <div class="media-frame">
+          <img src="/assets/demo-connect-drawer.gif" alt="快速连接与右侧卷帘 GIF" />
+          <div class="media-caption">
+            <span>拉开右侧悬浮「快捷」卷帘一键连接常用机器</span>
+            <span>示例数据已脱敏</span>
+          </div>
+        </div>
+        <ul class="tech-list">
+          <li>
+            <strong>1. 获取被控端 9 位识别码与验证码</strong>
+            <span>对方打开 OU LINK 后，上半区「本机信息」双凹槽会自动显示本机 ID 与临时验证码，点击「复制」即可一键发给你。</span>
+          </li>
+          <li>
+            <strong>2. 选择连接方式并发起直连</strong>
+            <span>在下半区「远程连接」右上角可一键切换<strong>控制桌面、文件传输、远程终端、端口转发</strong>；输入对方 ID 点击「连接 →」，或开启「免密请求同意」让对方在屏幕前直接点击确认。</span>
+          </li>
+          <li>
+            <strong>3. 将已连接过的机器加入右侧快捷卷帘</strong>
+            <span>点击窗口右边缘的 <code>‹ 快捷</code> 胶囊按钮滑出抽屉，在历史记录上点 <code>+</code> 即可固定常用设备并修改中文备注名。</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2. Proxy Immune -->
+    <section id="proxy-immune" class="section" style="padding:48px 0;scroll-margin-top:72px">
+      <h2 style="font-size:24px;font-weight:800;margin-bottom:20px">二、远程调试 Clash Verge / Sing-box 代理软件不断连</h2>
+      <div class="split-showcase" style="margin-top:0">
+        <div class="media-frame">
+          <img src="/assets/demo-proxy-switch.gif" alt="开关系统代理与 TUN 模式不断连 GIF" />
+          <div class="media-caption">
+            <span>在远控桌面中反复开关系统代理与 TUN 虚拟网卡</span>
+            <span>全程 0 掉线</span>
+          </div>
+        </div>
+        <ul class="tech-list">
+          <li>
+            <strong>全程自动生效，无需手动额外开关</strong>
+            <span>OU LINK 启动连接时已在底层自动识别真实物理网卡（排除 <code>utun / Mihomo / Wintun</code> 虚拟隧道接口）并完成内核级 Socket 强绑。</span>
+          </li>
+          <li>
+            <strong>放心修改订阅、规则重载与切换全局 TUN</strong>
+            <span>你可以直接在远控画面里帮对方开启/关闭系统代理、打开 TUN 虚拟网卡、修改旁路由网关甚至测试失效节点，只要对方宽带物理链路不断，远控会话就不会中断。</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3. High Bitrate -->
+    <section id="high-bitrate" class="section" style="padding:48px 0;scroll-margin-top:72px">
+      <h2 style="font-size:24px;font-weight:800;margin-bottom:20px">三、开启 120Hz 超高码率与 YUV 4:4:4 真彩画质</h2>
+      <div class="split-showcase" style="margin-top:0">
+        <div class="media-frame">
+          <img src="/assets/03-high-bitrate.gif" alt="120Hz 超高码率与 4:4:4 真彩设置 GIF" />
+          <div class="media-caption">
+            <span>调节自定义峰值码率并开启 YUV 4:4:4 真彩</span>
+            <span>支持 60–120 FPS</span>
+          </div>
+        </div>
+        <ul class="tech-list">
+          <li>
+            <strong>调节自定义高码率预设</strong>
+            <span>进入远控会话顶部悬浮栏 › 点击「显示器图标（画质设置）」，选择好画质或自定义码率滑块，最高可拉升至 100Mbps+ 满血原画。</span>
+          </li>
+          <li>
+            <strong>开启 4:4:4 真彩消除文字彩边</strong>
+            <span>在编码/色彩选项中启用 <code>4:4:4</code> 模式后，VS Code、终端与网页细小彩色字体将呈现像素级锐利度，客户端会自动按单台设备记住你的画质偏好。</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. macOS Permissions -->
+    <section id="mac-permissions" class="section" style="padding:48px 0;scroll-margin-top:72px">
+      <h2 style="font-size:24px;font-weight:800;margin-bottom:20px">四、macOS 首次作为「被控端」的三步权限开启</h2>
+      <div class="split-showcase" style="margin-top:0">
+        <div class="media-frame">
+          <img src="/assets/04-mac-permissions.gif" alt="macOS 权限开启实操 GIF" />
+          <div class="media-caption">
+            <span>在 macOS 系统设置 › 隐私与安全性中打开三项授权</span>
+            <span>仅被控端需要</span>
+          </div>
+        </div>
+        <ul class="tech-list">
+          <li>
+            <strong>主控端无需授权，仅被别人控制时开启</strong>
+            <span>若本台 Mac 需要接受他人远程控制，点击主界面上半区右上角的橙点提示胶囊（<code>屏幕录制</code> / <code>辅助功能</code> / <code>输入监控</code>），在打开的系统设置中将 OU LINK 开关打开即可。</span>
+          </li>
+          <li>
+            <strong>覆盖更新版本后若提示权限未生效？</strong>
+            <span>macOS 按应用签名记录权限：本地更新版本后若仍提示无权限，在系统设置列表里选中旧的 OU LINK 点底部减号 <code>-</code> 删除后重新添加勾选一次即可立即恢复。</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. Mobile & Privacy -->
+    <section id="mobile-shortcuts" class="section" style="padding:48px 0;scroll-margin-top:72px">
+      <h2 id="security-privacy" style="font-size:24px;font-weight:800;margin-bottom:20px">五、Android 手机端快捷栏与免登录安全说明</h2>
+      <div class="bento-grid-3" style="grid-template-columns: repeat(auto-fit, minmax(360px, 1fr))">
+        <div class="bento-card">
+          <h3>📱 手机远控电脑快捷指令栏</h3>
+          <p style="margin-top:8px">
+            连接电脑后底部悬浮栏提供一键发送 <code>Win+R / Spotlight</code>、<code>Alt+Tab / Cmd+Tab</code>、<code>Esc</code>、<code>任务管理器</code>，以及独家<strong>「注入剪贴板」</strong>按钮（将手机复制好的代理订阅 URL 直接模拟按键流输入远端输入框）。
+          </p>
+        </div>
+        <div class="bento-card">
+          <h3>🔒 端到端加密与零云端账号库</h3>
+          <p style="margin-top:8px">
+            OU LINK 无注册登录系统，不收集任何个人身份或设备拓扑数据。控制与画面流全程采用 <code>Ed25519 + NaCl</code> 端到端加密，详细合规架构请参阅 <a href="/privacy/" style="text-decoration:underline;font-weight:600">隐私安全与开源声明</a>。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>OU LINK 帮助中心</strong> · 如有问题欢迎前往 GitHub Issues 交流反馈</span>
+      <div class="footer-links">
+        <a href="/">返回官网首页</a>
+        <a href="/privacy/">隐私安全声明</a>
+        <a href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener">GitHub 开源仓库</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
