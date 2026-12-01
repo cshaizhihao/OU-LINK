@@ -132,8 +132,7 @@ jobs:
           fi
           git -C /c/vcpkg fetch origin "${{ env.VCPKG_COMMIT_ID }}" --depth=1
           git -C /c/vcpkg checkout -f "${{ env.VCPKG_COMMIT_ID }}"
-          VCPKG_TOOL_TAG=$(grep -E '^VCPKG_TOOL_RELEASE_TAG=' /c/vcpkg/scripts/bootstrap.sh | cut -d= -f2 | tr -d '"\r ')
-          VCPKG_TOOL_TAG="${VCPKG_TOOL_TAG:-2026-07-27}"
+          VCPKG_TOOL_TAG="2026-07-27"
           echo "Downloading vcpkg.exe ($VCPKG_TOOL_TAG) via authenticated curl..."
           curl.exe --netrc-file "C:/vcpkg_auth/_netrc" -fSL --retry 5 -o "C:/vcpkg/vcpkg.exe" "https://github.com/microsoft/vcpkg-tool/releases/download/${VCPKG_TOOL_TAG}/vcpkg.exe"
           mkdir -p /c/vcpkg/downloads /c/vcpkg/installed
