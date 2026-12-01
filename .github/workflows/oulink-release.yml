@@ -6,7 +6,7 @@ on:
       release-tag:
         description: "GitHub Release tag to publish artifacts to"
         required: false
-        default: "v1.5.3-oulink.1"
+        default: "v1.5.3-oulink.2"
   push:
     tags:
       - "v*"
@@ -27,7 +27,7 @@ env:
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   NDK_VERSION: "r28c"
   VERSION: "1.5.3"
-  RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release-tag || 'v1.5.3-oulink.1' }}
+  RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release-tag || 'v1.5.3-oulink.2' }}
 
 jobs:
   generate-bridge:

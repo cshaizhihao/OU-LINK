@@ -111,10 +111,10 @@ class _PeerTabPageState extends State<PeerTabPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Obx(() => SizedBox(
-              height: 32,
+              height: 40,
               child: Container(
                 padding: stateGlobal.isPortrait.isTrue
-                    ? EdgeInsets.symmetric(horizontal: 2)
+                    ? const EdgeInsets.symmetric(horizontal: 2)
                     : null,
                 child: selectionWrap(Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -129,50 +129,55 @@ class _PeerTabPageState extends State<PeerTabPage>
                   ],
                 )),
               ),
-            ).paddingOnly(right: stateGlobal.isPortrait.isTrue ? 0 : 12)),
+            ).paddingOnly(right: stateGlobal.isPortrait.isTrue ? 0 : 4)),
         _createPeersView(),
       ],
     );
   }
 
+  String _ouTabLabel(int index) {
+    switch (index) {
+      case 0:
+        return '最近会话';
+      case 1:
+        return '收藏设备';
+      case 2:
+        return '局域网发现';
+      default:
+        return Provider.of<PeerTabModel>(context, listen: false)
+            .tabTooltip(index);
+    }
+  }
+
   Widget _createSwitchBar(BuildContext context) {
     final model = Provider.of<PeerTabModel>(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     var counter = -1;
-    return ReorderableListView(
-        buildDefaultDragHandles: false,
-        onReorder: model.reorder,
-        scrollDirection: Axis.horizontal,
-        physics: NeverScrollableScrollPhysics(),
-        children: model.visibleEnabledOrderedIndexs.map((t) {
-          final selected = model.currentTab == t;
-          final color = selected
-              ? MyTheme.tabbar(context).selectedTextColor
-              : MyTheme.tabbar(context).unSelectedTextColor
-            ?..withOpacity(0.5);
-          final hover = false.obs;
-          final deco = BoxDecoration(
-              color: Theme.of(context).colorScheme.background,
-              borderRadius: BorderRadius.circular(6));
-          final decoBorder = BoxDecoration(
-              border: Border(
-            bottom: BorderSide(width: 2, color: color!),
-          ));
-          counter += 1;
-          return ReorderableDragStartListener(
-              key: ValueKey(t),
-              index: counter,
-              child: Obx(() => Tooltip(
-                    preferBelow: false,
-                    message: model.tabTooltip(t),
-                    onTriggered: isMobile ? mobileShowTabVisibilityMenu : null,
+    return Theme(
+      data: Theme.of(context).copyWith(canvasColor: Colors.transparent),
+      child: ReorderableListView(
+          buildDefaultDragHandles: false,
+          onReorder: model.reorder,
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          children: model.visibleEnabledOrderedIndexs.map((t) {
+            final selected = model.currentTab == t;
+            final hover = false.obs;
+            counter += 1;
+            return ReorderableDragStartListener(
+                key: ValueKey(t),
+                index: counter,
+                child: Obx(() {
+                  final fgColor = selected
+                      ? Colors.white
+                      : (isDark
+                          ? const Color(0xFFA8A29E)
+                          : const Color(0xFF57534E));
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
                     child: InkWell(
-                      child: Container(
-                        decoration: (hover.value
-                            ? (selected ? decoBorder : deco)
-                            : (selected ? decoBorder : null)),
-                        child: Icon(model.tabIcon(t), color: color)
-                            .paddingSymmetric(horizontal: 4),
-                      ).paddingSymmetric(horizontal: 4),
+                      borderRadius: BorderRadius.circular(8),
+                      onHover: (value) => hover.value = value,
                       onTap: isOptionFixed(kOptionPeerTabIndex)
                           ? null
                           : () async {
@@ -180,10 +185,45 @@ class _PeerTabPageState extends State<PeerTabPage>
                               await bind.setLocalFlutterOption(
                                   k: kOptionPeerTabIndex, v: t.toString());
                             },
-                      onHover: (value) => hover.value = value,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: isMobile ? 10 : 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          color: selected
+                              ? MyTheme.accent
+                              : (hover.value
+                                  ? (isDark
+                                      ? Colors.white.withOpacity(0.07)
+                                      : const Color(0xFFE7E5E4))
+                                  : Colors.transparent),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(model.tabIcon(t), size: 15, color: fgColor),
+                            if (!isMobile) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                _ouTabLabel(t),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: fgColor,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                  )));
-        }).toList());
+                  );
+                }));
+          }).toList()),
+    );
   }
 
   Widget _createPeersView() {
@@ -195,18 +235,28 @@ class _PeerTabPageState extends State<PeerTabPage>
       ));
     } else {
       if (model.visibleEnabledOrderedIndexs.contains(model.currentTab)) {
-        child = entries[model.currentTab].widget;
+        child = KeyedSubtree(
+          key: ValueKey<int>(model.currentTab),
+          child: entries[model.currentTab].widget,
+        );
       } else {
-        debugPrint("should not happen! currentTab not in visibleIndexs");
         Future.delayed(Duration.zero, () {
           model.setCurrentTab(model.visibleEnabledOrderedIndexs[0]);
         });
-        child = entries[0].widget;
+        child = KeyedSubtree(
+          key: const ValueKey<int>(0),
+          child: entries[0].widget,
+        );
       }
     }
     return Expanded(
-        child: child.marginSymmetric(
-            vertical: (isDesktop || isWebDesktop) ? 12.0 : 6.0));
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        child: child,
+      ).marginSymmetric(vertical: (isDesktop || isWebDesktop) ? 10.0 : 6.0),
+    );
   }
 
   Widget _createRefresh(

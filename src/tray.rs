@@ -50,8 +50,11 @@ fn make_tray() -> hbb_common::ResultType<()> {
         icon = include_bytes!("../res/tray-icon.ico");
     }
 
+    let custom_asset_icon = load_icon_from_asset();
+    #[cfg(target_os = "macos")]
+    let has_custom_asset_icon = custom_asset_icon.is_some();
     let (icon_rgba, icon_width, icon_height) = {
-        let image = load_icon_from_asset()
+        let image = custom_asset_icon
             .unwrap_or(image::load_from_memory(icon).context("Failed to open icon path")?)
             .into_rgba8();
         let (width, height) = image.dimensions();
@@ -160,7 +163,7 @@ fn make_tray() -> hbb_common::ResultType<()> {
                 .with_icon(icon.clone());
             #[cfg(target_os = "macos")]
             {
-                builder = builder.with_icon_as_template(true);
+                builder = builder.with_icon_as_template(!has_custom_asset_icon);
             }
             #[cfg(target_os = "windows")]
             {

@@ -51,6 +51,10 @@ class UserModel {
   }
 
   void refreshCurrentUser() async {
+    return;
+  }
+
+  void _unusedLegacyRefreshCurrentUser() async {
     if (bind.isDisableAccount()) return;
     networkError.value = '';
     networkErrorFromServer.value = false;
