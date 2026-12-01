@@ -7,6 +7,10 @@ on:
         description: "GitHub Release tag to publish artifacts to"
         required: false
         default: "v1.5.3-oulink.2"
+      target-platform:
+        description: "Platforms to build (all, windows, macos, android)"
+        required: false
+        default: "all"
   push:
     tags:
       - "v*"
@@ -34,6 +38,7 @@ jobs:
     uses: ./.github/workflows/bridge.yml
 
   build-topmostwindow-x64:
+    if: ${{ github.event_name == 'push' || inputs.target-platform == '' || inputs.target-platform == 'all' || inputs.target-platform == 'windows' }}
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     with:
       upload-artifact: true
@@ -43,6 +48,7 @@ jobs:
       target_version: Windows10
 
   build-windows-x64:
+    if: ${{ github.event_name == 'push' || inputs.target-platform == '' || inputs.target-platform == 'all' || inputs.target-platform == 'windows' }}
     name: Build Windows x64 (Portable + Installer)
     needs: [build-topmostwindow-x64, generate-bridge]
     runs-on: windows-2022
@@ -52,10 +58,27 @@ jobs:
         with:
           script: |
             core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RESULTS_URL', process.env.ACTIONS_RESULTS_URL || '');
+            core.exportVariable('ACTIONS_CACHE_SERVICE_V2', process.env.ACTIONS_CACHE_SERVICE_V2 || '');
             core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
 
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Configure authenticated GitHub Release downloads (prevent HTTP 618)
+        shell: bash
+        env:
+          GH_PAT_TOK: ${{ github.token }}
+        run: |
+          mkdir -p /c/vcpkg_auth
+          printf "machine github.com login x-access-token password %s\n" "$GH_PAT_TOK" > /c/vcpkg_auth/_netrc
+          chmod 600 /c/vcpkg_auth/_netrc
+          for dir in "/c/vcpkg_auth" "$(cygpath -u "$USERPROFILE")" "$(cygpath -u "$APPDATA")"; do
+            mkdir -p "$dir"
+            printf 'netrc-file = "C:/vcpkg_auth/_netrc"\n' > "$dir/.curlrc"
+            printf 'netrc-file = "C:/vcpkg_auth/_netrc"\n' > "$dir/_curlrc"
+          done
+          echo "CURL_HOME=C:/vcpkg_auth" >> "$GITHUB_ENV"
 
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -78,7 +101,7 @@ jobs:
       - name: Replace engine with custom Flutter Windows engine
         run: |
           flutter precache --windows
-          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          curl.exe --netrc-file "C:/vcpkg_auth/_netrc" -fSL --retry 5 -o windows-x64-release.zip https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
           mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
 
@@ -100,19 +123,29 @@ jobs:
         with:
           prefix-key: windows-2022-oulink
 
-      - name: Setup vcpkg with GitHub Actions binary cache
-        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2
-        with:
-          vcpkgDirectory: C:\vcpkg
-          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
-          doNotCache: false
+      - name: Setup vcpkg with authenticated vcpkg-tool bootstrap
+        shell: bash
+        run: |
+          if [ ! -d "/c/vcpkg/.git" ]; then
+            rm -rf /c/vcpkg
+            git clone https://github.com/microsoft/vcpkg.git /c/vcpkg
+          fi
+          git -C /c/vcpkg fetch origin "${{ env.VCPKG_COMMIT_ID }}" --depth=1
+          git -C /c/vcpkg checkout -f "${{ env.VCPKG_COMMIT_ID }}"
+          VCPKG_TOOL_TAG=$(grep -E '^VCPKG_TOOL_RELEASE_TAG=' /c/vcpkg/scripts/bootstrap.sh | cut -d= -f2 | tr -d '"\r ')
+          VCPKG_TOOL_TAG="${VCPKG_TOOL_TAG:-2026-07-27}"
+          echo "Downloading vcpkg.exe ($VCPKG_TOOL_TAG) via authenticated curl..."
+          curl.exe --netrc-file "C:/vcpkg_auth/_netrc" -fSL --retry 5 -o "C:/vcpkg/vcpkg.exe" "https://github.com/microsoft/vcpkg-tool/releases/download/${VCPKG_TOOL_TAG}/vcpkg.exe"
+          mkdir -p /c/vcpkg/downloads /c/vcpkg/installed
+          echo "VCPKG_ROOT=C:\vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_DOWNLOADS=C:\vcpkg\downloads" >> "$GITHUB_ENV"
 
       - name: Install vcpkg dependencies
         env:
           VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         shell: bash
         run: |
-          $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+          "$VCPKG_ROOT/vcpkg.exe" install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
 
       - name: Run OU-LINK physical NIC unit tests (Windows)
         shell: bash
@@ -124,7 +157,7 @@ jobs:
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./oulink-win-bundle
 
-          Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
+          curl.exe --netrc-file "C:/vcpkg_auth/_netrc" -fSL --retry 5 -o usbmmidd_v2.zip https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip
           Expand-Archive usbmmidd_v2.zip -DestinationPath .
           Remove-Item -Path usbmmidd_v2\Win32 -Recurse
           Remove-Item -Path "usbmmidd_v2\deviceinstaller64.exe", "usbmmidd_v2\deviceinstaller.exe", "usbmmidd_v2\usbmmidd.bat"
@@ -179,6 +212,7 @@ jobs:
             ./dist/OU-LINK-${{ env.VERSION }}-windows-x64-install.exe
 
   build-macos:
+    if: ${{ github.event_name == 'push' || inputs.target-platform == '' || inputs.target-platform == 'all' || inputs.target-platform == 'macos' }}
     name: Build macOS (${{ matrix.job.arch }})
     needs: [generate-bridge]
     runs-on: ${{ matrix.job.os }}
@@ -311,6 +345,7 @@ jobs:
           files: OU-LINK-${{ env.VERSION }}-macos-${{ matrix.job.arch }}.dmg
 
   build-android-arm64:
+    if: ${{ github.event_name == 'push' || inputs.target-platform == '' || inputs.target-platform == 'all' || inputs.target-platform == 'android' }}
     name: Build Android APK (arm64-v8a)
     needs: [generate-bridge]
     runs-on: ubuntu-24.04
