@@ -6,27 +6,26 @@
   root.setAttribute("data-theme", savedTheme || (prefersDark ? "dark" : "light"));
   root.setAttribute("data-palette", savedPalette);
 
-  function syncThemeControls() {
+  function syncThemeUI() {
     const isDark = root.getAttribute("data-theme") === "dark";
     document.querySelectorAll("[data-toggle-theme]").forEach((btn) => {
       btn.textContent = isDark ? "☀" : "☾";
-      btn.setAttribute("title", isDark ? "切换浅色模式" : "切换深色模式");
+      btn.setAttribute("title", isDark ? "切换浅色外观" : "切换深色外观");
     });
-    const curPalette = root.getAttribute("data-palette") || "porcelain";
+    const cur = root.getAttribute("data-palette") || "porcelain";
     document.querySelectorAll("[data-set-palette]").forEach((dot) => {
-      dot.classList.toggle("active", dot.getAttribute("data-set-palette") === curPalette);
+      dot.classList.toggle("active", dot.getAttribute("data-set-palette") === cur);
     });
   }
 
-  /* 1. Ambient Canvas Effect (Subtle Pointer Glow + Constellation Pulse) */
-  function initAmbientCanvas() {
+  /* Soft Ambient Studio Canvas (Subtle Pointer Glow + Slow Floating Nodes) */
+  function initCanvas() {
     const canvas = document.getElementById("bg-canvas");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     let w = 0, h = 0, dpr = 1;
-    const pointer = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.4, tx: window.innerWidth * 0.5, ty: window.innerHeight * 0.4 };
-    const nodes = [];
-    const NODE_COUNT = 26;
+    const ptr = { x: window.innerWidth * 0.65, y: window.innerHeight * 0.45, tx: window.innerWidth * 0.65, ty: window.innerHeight * 0.45 };
+    const pts = [];
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -36,62 +35,53 @@
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-
     resize();
-    for (let i = 0; i < NODE_COUNT; i++) {
-      nodes.push({
+
+    for (let i = 0; i < 18; i++) {
+      pts.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.26,
-        vy: (Math.random() - 0.5) * 0.26,
-        r: 1.3 + Math.random() * 1.4,
+        vx: (Math.random() - 0.5) * 0.2,
+        vy: (Math.random() - 0.5) * 0.2,
+        r: 1.2 + Math.random() * 1.3,
       });
     }
 
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", (e) => {
-      pointer.tx = e.clientX;
-      pointer.ty = e.clientY;
+      ptr.tx = e.clientX;
+      ptr.ty = e.clientY;
     }, { passive: true });
 
-    function readGlowRgb() {
-      const val = getComputedStyle(root).getPropertyValue("--glow-rgb").trim();
-      return val || "120, 130, 145";
-    }
-
-    let pulseT = 0;
-    function frame() {
+    let t = 0;
+    function tick() {
       if (!document.hidden) {
         ctx.clearRect(0, 0, w, h);
-        pointer.x += (pointer.tx - pointer.x) * 0.06;
-        pointer.y += (pointer.ty - pointer.y) * 0.06;
-        pulseT += 0.012;
+        ptr.x += (ptr.tx - ptr.x) * 0.05;
+        ptr.y += (ptr.ty - ptr.y) * 0.05;
+        t += 0.01;
 
         const isDark = root.getAttribute("data-theme") === "dark";
-        const rgb = readGlowRgb();
+        const rgb = getComputedStyle(root).getPropertyValue("--glow-rgb").trim() || "120, 130, 145";
 
-        // Soft pointer radial spotlight
-        const grad = ctx.createRadialGradient(pointer.x, pointer.y, 10, pointer.x, pointer.y, Math.max(w, h) * 0.42);
-        grad.addColorStop(0, `rgba(${rgb}, ${isDark ? 0.11 : 0.075})`);
-        grad.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = grad;
+        const g = ctx.createRadialGradient(ptr.x, ptr.y, 12, ptr.x, ptr.y, Math.max(w, h) * 0.38);
+        g.addColorStop(0, `rgba(${rgb}, ${isDark ? 0.095 : 0.06})`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
 
-        // Update & draw subtle network nodes
-        for (let i = 0; i < nodes.length; i++) {
-          const a = nodes[i];
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i];
           a.x += a.vx;
           a.y += a.vy;
           if (a.x < 0 || a.x > w) a.vx *= -1;
           if (a.y < 0 || a.y > h) a.vy *= -1;
 
-          for (let j = i + 1; j < nodes.length; j++) {
-            const b = nodes[j];
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist < 165) {
-              const alpha = (1 - dist / 165) * (isDark ? 0.14 : 0.09);
+          for (let j = i + 1; j < pts.length; j++) {
+            const b = pts[j];
+            const dist = Math.hypot(b.x - a.x, b.y - a.y);
+            if (dist < 180) {
+              const alpha = (1 - dist / 180) * (isDark ? 0.1 : 0.065);
               ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
               ctx.lineWidth = 1;
               ctx.beginPath();
@@ -99,54 +89,37 @@
               ctx.lineTo(b.x, b.y);
               ctx.stroke();
 
-              // Occasional traveling signal dot on first few close pairs
-              if ((i + j) % 7 === 0 && dist < 130) {
-                const frac = (pulseT + i * 0.17) % 1;
-                const px = a.x + dx * frac;
-                const py = a.y + dy * frac;
-                ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.42 : 0.3})`;
+              if ((i + j) % 6 === 0 && dist < 145) {
+                const p = (t + i * 0.21) % 1;
+                ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.34 : 0.24})`;
                 ctx.beginPath();
-                ctx.arc(px, py, 1.8, 0, Math.PI * 2);
+                ctx.arc(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, 1.7, 0, Math.PI * 2);
                 ctx.fill();
               }
             }
           }
 
-          ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.28 : 0.2})`;
+          ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.22 : 0.15})`;
           ctx.beginPath();
           ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
           ctx.fill();
         }
       }
-      requestAnimationFrame(frame);
+      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(frame);
+    requestAnimationFrame(tick);
   }
 
-  /* 2. Multi-Window Workspace Manager */
   document.addEventListener("DOMContentLoaded", () => {
-    syncThemeControls();
-    initAmbientCanvas();
+    syncThemeUI();
+    initCanvas();
 
-    // Clock in top menubar
-    const clockEl = document.getElementById("menubar-clock");
-    function updateClock() {
-      if (!clockEl) return;
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      clockEl.textContent = `${hh}:${mm}`;
-    }
-    updateClock();
-    setInterval(updateClock, 15000);
-
-    // Theme & Palette Switchers
     document.querySelectorAll("[data-toggle-theme]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
         root.setAttribute("data-theme", next);
         localStorage.setItem("oulink_site_theme", next);
-        syncThemeControls();
+        syncThemeUI();
       });
     });
 
@@ -155,245 +128,223 @@
         const p = dot.getAttribute("data-set-palette");
         root.setAttribute("data-palette", p);
         localStorage.setItem("oulink_site_palette", p);
-        syncThemeControls();
+        syncThemeUI();
       });
     });
 
-    const stage = document.getElementById("desktop-stage");
-    const windows = Array.from(document.querySelectorAll(".app-window"));
-    const dockItems = Array.from(document.querySelectorAll(".dock-item[data-win]"));
-    const activeTitleEl = document.getElementById("active-win-name");
-    const modeTileBtn = document.getElementById("mode-tile-btn");
-    const modeFreeBtn = document.getElementById("mode-free-btn");
+    /* Stage Manager + On-Demand Detachable Multi-Window Engine */
+    const stageWins = Array.from(document.querySelectorAll("#window-stage > .app-window"));
+    const allWins = Array.from(document.querySelectorAll(".app-window"));
+    const dockTabs = Array.from(document.querySelectorAll(".dock-tab[data-open-stage]"));
+    const resetBtn = document.getElementById("reset-stage-btn");
+    let topZ = 30;
+    let activeStageId = "win-client";
 
-    let topZ = 20;
-
-    function syncDockAndMenu() {
-      let topWin = null;
-      let maxZ = -1;
-      windows.forEach((win) => {
-        win.classList.remove("focused");
-        if (!win.classList.contains("is-hidden")) {
-          const z = parseInt(win.style.zIndex || "1", 10);
-          if (z > maxZ) {
-            maxZ = z;
-            topWin = win;
-          }
-        }
-      });
-      if (topWin) {
-        topWin.classList.add("focused");
-        if (activeTitleEl) {
-          activeTitleEl.textContent = topWin.getAttribute("data-title") || "OU LINK";
-        }
-      }
-      dockItems.forEach((btn) => {
-        const id = btn.getAttribute("data-win");
-        const w = document.getElementById(id);
-        if (!w) return;
-        const isOpen = !w.classList.contains("is-hidden");
-        btn.classList.toggle("open", isOpen);
-        btn.classList.toggle("focused", w === topWin && isOpen);
-      });
+    function updateResetVisibility() {
+      const anyDetached = allWins.some((w) => w.classList.contains("free-floating") || w.classList.contains("is-expanded"));
+      if (resetBtn) resetBtn.style.display = anyDetached ? "" : "none";
     }
 
-    function focusWindow(win) {
+    function elevateWindow(win) {
       if (!win) return;
-      if (win.classList.contains("is-hidden")) {
-        win.classList.remove("is-hidden");
-      }
+      allWins.forEach((w) => w.classList.remove("focused"));
       topZ += 1;
       win.style.zIndex = String(topZ);
-      syncDockAndMenu();
+      win.classList.add("focused");
     }
 
-    function snapshotTileRectsToFree() {
-      if (!stage || !stage.classList.contains("layout-tile")) return;
-      const stageRect = stage.getBoundingClientRect();
-      const rects = [];
-      windows.forEach((win) => {
-        if (!win.classList.contains("is-hidden")) {
-          const r = win.getBoundingClientRect();
-          rects.push({
-            win,
-            left: Math.max(8, r.left - stageRect.left),
-            top: Math.max(6, r.top - stageRect.top),
-            width: r.width,
-            height: r.height,
-          });
+    function syncDockActive(targetId) {
+      dockTabs.forEach((tab) => {
+        tab.classList.toggle("active", tab.getAttribute("data-open-stage") === targetId);
+      });
+    }
+
+    function showStageWindow(winId, subtabId) {
+      const target = document.getElementById(winId);
+      if (!target) return;
+
+      // Hide any other non-detached windows inside the right stage so the screen stays calm & airy!
+      stageWins.forEach((w) => {
+        if (w.id !== winId && !w.classList.contains("free-floating")) {
+          w.classList.add("is-hidden");
+          w.classList.remove("is-expanded");
         }
       });
-      stage.classList.remove("layout-tile");
-      stage.classList.add("layout-free");
-      modeTileBtn?.classList.remove("active");
-      modeFreeBtn?.classList.add("active");
-      rects.forEach(({ win, left, top, width, height }) => {
-        win.classList.remove("floating-overlay");
-        win.style.left = `${Math.round(left)}px`;
-        win.style.top = `${Math.round(top)}px`;
-        win.style.width = `${Math.round(width)}px`;
-        win.style.height = `${Math.round(height)}px`;
-      });
-    }
 
-    function applyFreeCascadeDefaults() {
-      if (!stage) return;
-      const sw = stage.clientWidth;
-      const sh = stage.clientHeight - 66;
-      const presets = {
-        "win-client": { l: 0.02, t: 0.02, w: 0.54, h: 0.94 },
-        "win-download": { l: 0.57, t: 0.02, w: 0.41, h: 0.46 },
-        "win-tech": { l: 0.57, t: 0.50, w: 0.41, h: 0.46 },
-        "win-help": { l: 0.14, t: 0.06, w: 0.72, h: 0.84 },
-        "win-deploy": { l: 0.18, t: 0.10, w: 0.64, h: 0.76 },
-        "win-about": { l: 0.20, t: 0.08, w: 0.60, h: 0.80 },
-        "win-session": { l: 0.22, t: 0.12, w: 0.56, h: 0.70 },
-      };
-      windows.forEach((win) => {
-        const p = presets[win.id] || { l: 0.15, t: 0.1, w: 0.65, h: 0.75 };
-        win.classList.remove("floating-overlay", "is-maximized");
-        win.style.left = `${Math.round(sw * p.l)}px`;
-        win.style.top = `${Math.round(sh * p.t)}px`;
-        win.style.width = `${Math.round(Math.max(320, sw * p.w))}px`;
-        win.style.height = `${Math.round(Math.max(240, sh * p.h))}px`;
-      });
-    }
+      target.classList.remove("is-hidden");
+      activeStageId = winId;
+      elevateWindow(target);
+      syncDockActive(winId);
 
-    function setTileMode() {
-      if (!stage) return;
-      stage.classList.remove("layout-free");
-      stage.classList.add("layout-tile");
-      modeTileBtn?.classList.add("active");
-      modeFreeBtn?.classList.remove("active");
-      // Ensure the 3 grid slot windows are visible and auxiliary windows close cleanly unless focused
-      ["win-client", "win-download", "win-tech"].forEach((id) => {
-        const w = document.getElementById(id);
-        if (w) {
-          w.classList.remove("is-hidden", "is-maximized", "floating-overlay");
-        }
-      });
-      ["win-help", "win-deploy", "win-about", "win-session"].forEach((id) => {
-        const w = document.getElementById(id);
-        if (w && !w.classList.contains("is-hidden")) {
-          w.classList.remove("is-maximized");
-          w.classList.add("floating-overlay");
-        }
-      });
-      focusWindow(document.getElementById("win-client"));
-    }
-
-    function setFreeMode() {
-      if (!stage) return;
-      if (stage.classList.contains("layout-tile")) {
-        snapshotTileRectsToFree();
-        // Also position hidden auxiliary windows ready for opening
-        const sw = stage.clientWidth;
-        const sh = stage.clientHeight - 66;
-        ["win-help", "win-deploy", "win-about", "win-session"].forEach((id, idx) => {
-          const w = document.getElementById(id);
-          if (w && w.classList.contains("is-hidden")) {
-            w.style.left = `${Math.round(sw * (0.14 + idx * 0.04))}px`;
-            w.style.top = `${Math.round(sh * (0.07 + idx * 0.04))}px`;
-            w.style.width = `${Math.round(Math.min(820, sw * 0.68))}px`;
-            w.style.height = `${Math.round(Math.min(520, sh * 0.80))}px`;
-          }
-        });
-      } else {
-        applyFreeCascadeDefaults();
+      if (subtabId) {
+        const subBtn = target.querySelector(`[data-subtab-btn="${subtabId}"]`);
+        subBtn?.click();
       }
-      syncDockAndMenu();
+      updateResetVisibility();
     }
 
-    modeTileBtn?.addEventListener("click", setTileMode);
-    modeFreeBtn?.addEventListener("click", setFreeMode);
-
-    function openOrToggleWindow(winId, forceOpen = false) {
-      const win = document.getElementById(winId);
-      if (!win || !stage) return;
-      const isNarrow = window.innerWidth <= 980;
-      const isGridCore = win.hasAttribute("data-slot");
-
-      if (!forceOpen && !isNarrow && !win.classList.contains("is-hidden") && win.classList.contains("focused") && !isGridCore) {
-        win.classList.add("is-hidden");
-        syncDockAndMenu();
+    function detachWindowToFree(win, offsetIdx = 0) {
+      if (!win || window.innerWidth <= 1024) {
+        win?.classList.toggle("is-expanded");
+        updateResetVisibility();
         return;
       }
-
-      if (stage.classList.contains("layout-tile") && !isGridCore && !isNarrow) {
-        win.classList.add("floating-overlay");
-      } else if (stage.classList.contains("layout-free") && !win.style.width) {
-        applyFreeCascadeDefaults();
+      const rect = win.getBoundingClientRect();
+      win.classList.remove("is-expanded", "is-hidden");
+      if (!win.classList.contains("free-floating")) {
+        win.classList.add("free-floating");
+        const left = Math.max(28, Math.min(window.innerWidth - 660, rect.left - 40 - offsetIdx * 24));
+        const top = Math.max(62, Math.min(window.innerHeight - 540, rect.top + 16 + offsetIdx * 20));
+        win.style.left = `${Math.round(left)}px`;
+        win.style.top = `${Math.round(top)}px`;
       }
-
-      focusWindow(win);
+      elevateWindow(win);
+      updateResetVisibility();
     }
 
-    // Bind Window Pointer Focus, Controls & Smooth Dragging
-    windows.forEach((win) => {
-      win.addEventListener("pointerdown", () => {
-        focusWindow(win);
+    function resetAllWindowsToStage() {
+      allWins.forEach((w) => {
+        w.classList.remove("free-floating", "is-expanded");
+        w.style.left = "";
+        w.style.top = "";
+        w.style.width = "";
+        w.style.height = "";
       });
+      document.getElementById("win-session")?.classList.add("is-hidden");
+      showStageWindow(activeStageId || "win-client");
+      updateResetVisibility();
+    }
 
-      const bar = win.querySelector(".win-titlebar");
-      const btnClose = win.querySelector(".w-dot.close");
-      const btnMin = win.querySelector(".w-dot.min");
-      const btnMax = win.querySelector(".w-dot.max");
+    resetBtn?.addEventListener("click", resetAllWindowsToStage);
 
-      const hideWin = (e) => {
+    // Triggers on Left Pillar Cards, Top CTA, and Bottom Dock
+    document.querySelectorAll("[data-open-stage]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        const winId = el.getAttribute("data-open-stage");
+        const subtab = el.getAttribute("data-subtab");
+        showStageWindow(winId, subtab);
+      });
+    });
+
+    // Detach & Expand Buttons
+    document.querySelectorAll("[data-detach-win]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        win.classList.add("is-hidden");
-        win.classList.remove("is-maximized");
-        if (stage?.classList.contains("layout-tile") && win.hasAttribute("data-slot")) {
-          snapshotTileRectsToFree();
-          win.classList.add("is-hidden");
+        const id = btn.getAttribute("data-detach-win");
+        const win = document.getElementById(id);
+        if (!win) return;
+        if (win.classList.contains("free-floating")) {
+          win.classList.remove("free-floating");
+          win.style.left = "";
+          win.style.top = "";
+          showStageWindow(id);
+        } else {
+          detachWindowToFree(win, 1);
+          // Automatically reveal client preview behind it on the right stage if another window was detached!
+          if (id !== "win-client") {
+            const clientWin = document.getElementById("win-client");
+            if (clientWin && !clientWin.classList.contains("free-floating")) {
+              clientWin.classList.remove("is-hidden");
+            }
+          }
+          elevateWindow(win);
         }
-        syncDockAndMenu();
-      };
+        updateResetVisibility();
+      });
+    });
 
-      btnClose?.addEventListener("click", hideWin);
-      btnMin?.addEventListener("click", hideWin);
-
-      const toggleMax = (e) => {
+    document.querySelectorAll("[data-expand-win]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        focusWindow(win);
-        win.classList.toggle("is-maximized");
+        const win = document.getElementById(btn.getAttribute("data-expand-win"));
+        if (!win) return;
+        const expanded = win.classList.toggle("is-expanded");
+        btn.textContent = expanded ? "⤡ 还原尺寸" : "⤢ 展开阅读";
+        elevateWindow(win);
+        updateResetVisibility();
+      });
+    });
+
+    // Window Dots & Dragging
+    allWins.forEach((win) => {
+      win.addEventListener("pointerdown", () => elevateWindow(win));
+
+      const bar = win.querySelector(".win-bar");
+      const closeBtn = win.querySelector(".w-dot.close");
+      const minBtn = win.querySelector(".w-dot.min");
+      const maxBtn = win.querySelector(".w-dot.max");
+
+      const closeOrRevert = (e) => {
+        e.stopPropagation();
+        win.classList.remove("is-expanded", "free-floating");
+        win.style.left = "";
+        win.style.top = "";
+        if (win.id === "win-session") {
+          win.classList.add("is-hidden");
+        } else if (win.id === "win-client") {
+          // Keep at least client window gentle on stage if nothing else open
+          showStageWindow("win-client");
+        } else {
+          win.classList.add("is-hidden");
+          const anyVisibleStage = stageWins.some((w) => !w.classList.contains("is-hidden"));
+          if (!anyVisibleStage) showStageWindow("win-client");
+        }
+        updateResetVisibility();
       };
-      btnMax?.addEventListener("click", toggleMax);
-      bar?.addEventListener("dblclick", toggleMax);
 
-      // Drag window by titlebar (auto-switches Tile -> Free seamlessly with zero jump!)
+      closeBtn?.addEventListener("click", closeOrRevert);
+      minBtn?.addEventListener("click", closeOrRevert);
+
+      const toggleExpand = (e) => {
+        e.stopPropagation();
+        const exp = win.classList.toggle("is-expanded");
+        const expBtn = win.querySelector("[data-expand-win]");
+        if (expBtn) expBtn.textContent = exp ? "⤡ 还原尺寸" : "⤢ 展开阅读";
+        elevateWindow(win);
+        updateResetVisibility();
+      };
+      maxBtn?.addEventListener("click", toggleExpand);
+      bar?.addEventListener("dblclick", toggleExpand);
+
+      // Smooth pointer dragging (detaches window smoothly if dragged from stage!)
       bar?.addEventListener("pointerdown", (e) => {
-        if (window.innerWidth <= 980) return;
+        if (window.innerWidth <= 1024) return;
         if (e.target.closest("button, a")) return;
-        if (win.classList.contains("is-maximized")) return;
+        if (win.classList.contains("is-expanded")) return;
 
-        let startX = e.clientX;
-        let startY = e.clientY;
-        let moved = false;
-        let origLeft = 0;
-        let origTop = 0;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        let dragging = false;
+        let baseLeft = 0;
+        let baseTop = 0;
 
         function onMove(ev) {
           const dx = ev.clientX - startX;
           const dy = ev.clientY - startY;
-          if (!moved && Math.hypot(dx, dy) < 4) return;
+          if (!dragging && Math.hypot(dx, dy) < 5) return;
 
-          if (!moved) {
-            moved = true;
-            if (stage?.classList.contains("layout-tile")) {
-              snapshotTileRectsToFree();
+          if (!dragging) {
+            dragging = true;
+            const r = win.getBoundingClientRect();
+            if (!win.classList.contains("free-floating") && !win.classList.contains("companion-win")) {
+              win.classList.add("free-floating");
+              if (win.id !== "win-client") {
+                document.getElementById("win-client")?.classList.remove("is-hidden");
+              }
             }
-            origLeft = parseFloat(win.style.left || "0");
-            origTop = parseFloat(win.style.top || "0");
+            baseLeft = r.left;
+            baseTop = r.top;
+            win.style.left = `${Math.round(baseLeft)}px`;
+            win.style.top = `${Math.round(baseTop)}px`;
             win.classList.add("dragging");
+            updateResetVisibility();
           }
 
-          const maxLeft = Math.max(0, (stage?.clientWidth || window.innerWidth) - 120);
-          const maxTop = Math.max(0, (stage?.clientHeight || window.innerHeight) - 90);
-          const nextL = Math.min(maxLeft, Math.max(-40, origLeft + dx));
-          const nextT = Math.min(maxTop, Math.max(0, origTop + dy));
-          win.style.left = `${Math.round(nextL)}px`;
-          win.style.top = `${Math.round(nextT)}px`;
+          const nx = Math.min(window.innerWidth - 140, Math.max(-60, baseLeft + dx));
+          const ny = Math.min(window.innerHeight - 100, Math.max(48, baseTop + dy));
+          win.style.left = `${Math.round(nx)}px`;
+          win.style.top = `${Math.round(ny)}px`;
         }
 
         function onUp() {
@@ -407,328 +358,207 @@
       });
     });
 
-    // Bind Dock Buttons & Any [data-open-win] Triggers
-    dockItems.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const targetId = btn.getAttribute("data-win");
-        openOrToggleWindow(targetId, false);
-      });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        allWins.forEach((w) => {
+          w.classList.remove("is-expanded");
+          const expBtn = w.querySelector("[data-expand-win]");
+          if (expBtn) expBtn.textContent = "⤢ 展开阅读";
+        });
+        updateResetVisibility();
+      }
     });
 
-    document.querySelectorAll("[data-open-win]").forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        const targetId = el.getAttribute("data-open-win");
-        const tabKey = el.getAttribute("data-open-tab");
-        openOrToggleWindow(targetId, true);
-        if (tabKey) {
-          activateSubTab(targetId, tabKey);
-        }
-      });
-    });
-
-    function activateSubTab(winId, tabKey) {
-      const win = document.getElementById(winId);
-      if (!win) return;
-      const btn = win.querySelector(`[data-tab-target="${tabKey}"]`);
-      if (btn) btn.click();
-    }
-
-    // Generic Scoped Tab Switchers inside Any Window
-    document.querySelectorAll("[data-tab-group]").forEach((container) => {
-      const btns = container.querySelectorAll("[data-tab-target]");
+    /* Scoped Sub-tabs Inside Windows */
+    document.querySelectorAll("[data-tab-scope]").forEach((scope) => {
+      const btns = scope.querySelectorAll("[data-subtab-btn]");
+      const panes = scope.querySelectorAll("[data-subtab-pane]");
       btns.forEach((btn) => {
         btn.addEventListener("click", () => {
-          const group = container.getAttribute("data-tab-group");
-          const target = btn.getAttribute("data-tab-target");
+          const targetId = btn.getAttribute("data-subtab-btn");
           btns.forEach((b) => b.classList.toggle("active", b === btn));
-          document.querySelectorAll(`[data-tab-pane="${group}"]`).forEach((pane) => {
-            pane.classList.toggle("active", pane.id === target);
-            pane.style.display = pane.id === target ? "" : "none";
-          });
+          panes.forEach((p) => p.classList.toggle("active", p.id === targetId));
         });
       });
     });
 
-    /* 3. Interactive Client Simulator Controls */
+    /* Interactive Client Simulator */
     const copyIdBtn = document.getElementById("sim-copy-id");
-    if (copyIdBtn) {
-      copyIdBtn.addEventListener("click", () => {
-        navigator.clipboard?.writeText("102 480 916").catch(() => {});
-        copyIdBtn.textContent = "已复制";
-        copyIdBtn.classList.add("ok");
-        setTimeout(() => {
-          copyIdBtn.textContent = "复制";
-          copyIdBtn.classList.remove("ok");
-        }, 1300);
-      });
-    }
+    copyIdBtn?.addEventListener("click", () => {
+      navigator.clipboard?.writeText("102 480 916").catch(() => {});
+      copyIdBtn.textContent = "已复制";
+      copyIdBtn.classList.add("ok");
+      setTimeout(() => {
+        copyIdBtn.textContent = "复制";
+        copyIdBtn.classList.remove("ok");
+      }, 1300);
+    });
 
-    const refreshCodeBtn = document.getElementById("sim-refresh-code");
-    const codeValEl = document.getElementById("sim-code-val");
-    if (refreshCodeBtn && codeValEl) {
-      const chars = "abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-      refreshCodeBtn.addEventListener("click", () => {
-        let next = "";
-        for (let i = 0; i < 6; i++) {
-          next += chars[Math.floor(Math.random() * chars.length)];
-        }
-        codeValEl.textContent = next;
-      });
-    }
+    const refreshBtn = document.getElementById("sim-refresh-code");
+    const codeVal = document.getElementById("sim-code-val");
+    refreshBtn?.addEventListener("click", () => {
+      const pool = "abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+      let s = "";
+      for (let i = 0; i < 6; i++) s += pool[Math.floor(Math.random() * pool.length)];
+      if (codeVal) codeVal.textContent = s;
+    });
 
-    // Mode pills inside client card
-    document.querySelectorAll("[data-conn-mode]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-conn-mode]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
+    document.querySelectorAll("[data-conn-mode]").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("[data-conn-mode]").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
       });
     });
 
-    // Right Roller-Blind Quick Drawer
-    const qHandle = document.getElementById("quick-drawer-handle");
-    const qPanel = document.getElementById("quick-drawer-panel");
-    if (qHandle && qPanel) {
-      qHandle.addEventListener("click", () => {
-        const open = qPanel.classList.toggle("open");
-        qHandle.textContent = open ? "收起 ›" : "‹ 快捷";
-      });
-    }
+    const dHandle = document.getElementById("drawer-handle");
+    const dPanel = document.getElementById("drawer-panel");
+    dHandle?.addEventListener("click", () => {
+      const open = dPanel?.classList.toggle("open");
+      dHandle.textContent = open ? "收起 ›" : "‹ 快捷";
+    });
 
     const remoteInput = document.getElementById("sim-remote-id");
-    let currentPeerLabel = "测试主机-Win";
+    let peerName = "测试主机-Win";
     document.querySelectorAll("[data-fill-peer]").forEach((el) => {
       el.addEventListener("click", () => {
         const pid = el.getAttribute("data-fill-peer");
-        const pname = el.getAttribute("data-peer-name") || pid;
+        peerName = el.getAttribute("data-peer-name") || pid;
         if (remoteInput && pid) remoteInput.value = pid;
-        currentPeerLabel = pname;
-      });
-      el.addEventListener("dblclick", () => {
-        launchSimulatedSession();
       });
     });
 
-    function launchSimulatedSession() {
-      const sessWin = document.getElementById("win-session");
-      const sessDock = document.getElementById("dock-session");
-      const peerSpan = document.getElementById("sess-peer-title");
+    const sessWin = document.getElementById("win-session");
+    document.getElementById("sim-connect-btn")?.addEventListener("click", () => {
       if (!sessWin) return;
-      if (peerSpan) {
-        const idStr = remoteInput ? remoteInput.value : "315 704 289";
-        peerSpan.textContent = `${currentPeerLabel} (${idStr})`;
-      }
-      if (sessDock) sessDock.style.display = "";
-      openOrToggleWindow("win-session", true);
-    }
-
-    document.getElementById("sim-connect-btn")?.addEventListener("click", launchSimulatedSession);
-    document.getElementById("sess-disconnect-btn")?.addEventListener("click", () => {
-      const sessWin = document.getElementById("win-session");
+      const lbl = document.getElementById("sess-peer-label");
+      if (lbl) lbl.textContent = `${peerName} (${remoteInput ? remoteInput.value : "315 704 289"})`;
+      sessWin.classList.remove("is-hidden");
+      elevateWindow(sessWin);
+      updateResetVisibility();
+    });
+    document.getElementById("close-sess-btn")?.addEventListener("click", () => {
       sessWin?.classList.add("is-hidden");
-      syncDockAndMenu();
+      updateResetVisibility();
     });
 
-    /* 4. Live Network Proxy / TUN Simulator & Uptime Counter */
-    let sysProxyOn = false;
-    let tunModeOn = false;
-    const btnSysProxy = document.getElementById("toggle-sys-proxy");
-    const btnTunMode = document.getElementById("toggle-tun-mode");
-    const normalLane = document.getElementById("lane-normal-app");
-    const normalRouteDesc = document.getElementById("normal-route-desc");
-    const oulinkRouteDesc = document.getElementById("oulink-route-desc");
+    /* Live Proxy / TUN Route Toggle */
+    let sysOn = false, tunOn = false;
+    const btnSys = document.getElementById("sw-sys-proxy");
+    const btnTun = document.getElementById("sw-tun-mode");
+    const laneNormal = document.getElementById("lane-normal");
+    const txtNormal = document.getElementById("lane-normal-txt");
+    const txtOu = document.getElementById("lane-oulink-txt");
 
-    function updateRouteSimulation() {
-      btnSysProxy?.classList.toggle("on", sysProxyOn);
-      btnTunMode?.classList.toggle("on", tunModeOn);
-      const sysStateEl = btnSysProxy?.querySelector(".sw-state");
-      const tunStateEl = btnTunMode?.querySelector(".sw-state");
-      if (sysStateEl) sysStateEl.textContent = sysProxyOn ? "开启" : "关闭";
-      if (tunStateEl) tunStateEl.textContent = tunModeOn ? "开启" : "关闭";
+    function renderRoute() {
+      btnSys?.classList.toggle("on", sysOn);
+      btnTun?.classList.toggle("on", tunOn);
+      const s1 = btnSys?.querySelector(".sw-txt");
+      const s2 = btnTun?.querySelector(".sw-txt");
+      if (s1) s1.textContent = sysOn ? "开" : "关";
+      if (s2) s2.textContent = tunOn ? "开" : "关";
 
-      const rerouted = sysProxyOn || tunModeOn;
-      normalLane?.classList.toggle("rerouted", rerouted);
-      if (normalRouteDesc) {
-        if (tunModeOn) {
-          normalRouteDesc.textContent = "流向虚拟网卡 utun0 (198.18.0.1)";
-        } else if (sysProxyOn) {
-          normalRouteDesc.textContent = "流向本地代理端口 127.0.0.1:7890";
-        } else {
-          normalRouteDesc.textContent = "默认路由 en0 (192.168.1.108)";
-        }
+      const changed = sysOn || tunOn;
+      laneNormal?.classList.toggle("rerouted", changed);
+      if (txtNormal) {
+        txtNormal.textContent = tunOn
+          ? "已改走虚拟网卡 utun0 (198.18.0.1)"
+          : sysOn
+          ? "已改走系统代理 127.0.0.1:7890"
+          : "走默认路由 en0 (192.168.1.108)";
       }
-      if (oulinkRouteDesc) {
-        oulinkRouteDesc.textContent = rerouted
-          ? "已锁定物理网卡 en0 · 绕过代理保持连接"
-          : "绑定物理网卡 en0 · 会话正常";
+      if (txtOu) {
+        txtOu.textContent = changed
+          ? "仍锁定物理网卡 en0 · 绕过隧道不掉线"
+          : "锁定物理接口 en0 · 会话保持在线";
       }
     }
+    btnSys?.addEventListener("click", () => { sysOn = !sysOn; renderRoute(); });
+    btnTun?.addEventListener("click", () => { tunOn = !tunOn; renderRoute(); });
 
-    btnSysProxy?.addEventListener("click", () => {
-      sysProxyOn = !sysProxyOn;
-      updateRouteSimulation();
-    });
-    btnTunMode?.addEventListener("click", () => {
-      tunModeOn = !tunModeOn;
-      updateRouteSimulation();
-    });
-
-    // Live Uptime & RTT ticker
-    let uptimeSec = 524;
-    const uptimeEl = document.getElementById("route-uptime");
-    const sessRttEl = document.getElementById("sess-live-rtt");
+    let sec = 728;
+    const upEl = document.getElementById("live-uptime");
+    const rttEl = document.getElementById("sess-rtt");
     setInterval(() => {
-      uptimeSec += 1;
-      if (uptimeEl) {
-        const mm = String(Math.floor(uptimeSec / 60)).padStart(2, "0");
-        const ss = String(uptimeSec % 60).padStart(2, "0");
-        uptimeEl.textContent = `00:${mm}:${ss}`;
+      sec += 1;
+      if (upEl) {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        upEl.textContent = `00:${m}:${s}`;
       }
-      if (sessRttEl) {
-        const rtt = 15 + (uptimeSec % 4);
-        sessRttEl.textContent = `${rtt} ms`;
-      }
+      if (rttEl) rttEl.textContent = `${15 + (sec % 4)} ms`;
     }, 1000);
 
-    /* 5. Interactive YUV 4:2:0 vs 4:4:4 Chroma Slider */
-    const chromaInput = document.getElementById("chroma-range");
-    const chromaCrisp = document.getElementById("chroma-crisp-layer");
-    const chromaDivider = document.getElementById("chroma-divider");
-    if (chromaInput && chromaCrisp && chromaDivider) {
-      chromaInput.addEventListener("input", () => {
-        const val = Number(chromaInput.value);
-        chromaCrisp.style.clipPath = `inset(0 0 0 ${val}%)`;
-        chromaDivider.style.left = `${val}%`;
-      });
-    }
+    /* YUV 4:4:4 Split Slider */
+    const slider = document.getElementById("chroma-slider");
+    const crisp = document.getElementById("chroma-crisp");
+    const line = document.getElementById("chroma-line");
+    slider?.addEventListener("input", () => {
+      const v = Number(slider.value);
+      if (crisp) crisp.style.clipPath = `inset(0 0 0 ${v}%)`;
+      if (line) line.style.left = `${v}%`;
+    });
 
-    /* 6. Smart OS Detection & Filter in Downloads Window */
+    /* OS Detection & Filter */
     const ua = navigator.userAgent.toLowerCase();
-    let detectedOs = "all";
-    if (ua.includes("mac")) detectedOs = "mac";
-    else if (ua.includes("win")) detectedOs = "win";
-    else if (ua.includes("android")) detectedOs = "android";
+    let osKey = "";
+    if (ua.includes("mac")) osKey = "mac";
+    else if (ua.includes("win")) osKey = "win";
+    else if (ua.includes("android")) osKey = "android";
 
-    if (detectedOs !== "all") {
-      document.querySelectorAll(`.dl-row[data-os="${detectedOs}"]`).forEach((row, idx) => {
-        if (idx === 0) {
-          row.classList.add("recommended");
-          const badgeSlot = row.querySelector(".rec-slot");
-          if (badgeSlot) badgeSlot.innerHTML = '<span class="rec-tag">当前系统推荐</span>';
-        }
-      });
+    if (osKey) {
+      const firstRow = document.querySelector(`.dl-item[data-os="${osKey}"]`);
+      if (firstRow) {
+        firstRow.classList.add("recommended");
+        const slot = firstRow.querySelector(".rec-slot");
+        if (slot) slot.innerHTML = '<span class="rec-badge">当前系统推荐</span>';
+      }
     }
 
     document.querySelectorAll("[data-dl-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const f = btn.getAttribute("data-dl-filter");
         document.querySelectorAll("[data-dl-filter]").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".dl-row").forEach((row) => {
+        document.querySelectorAll(".dl-item").forEach((row) => {
           row.style.display = f === "all" || row.getAttribute("data-os") === f ? "" : "none";
         });
       });
     });
 
-    /* 7. Copy Buttons for Sanitized Self-Host Code Blocks */
-    document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+    /* Copy Code Buttons */
+    document.querySelectorAll("[data-copy-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-copy-target");
-        const codeEl = document.getElementById(id);
-        if (!codeEl) return;
-        navigator.clipboard?.writeText(codeEl.textContent || "").catch(() => {});
-        const orig = btn.textContent;
+        const pre = document.getElementById(btn.getAttribute("data-copy-id"));
+        if (!pre) return;
+        navigator.clipboard?.writeText(pre.textContent || "").catch(() => {});
+        const old = btn.textContent;
         btn.textContent = "已复制";
-        setTimeout(() => {
-          btn.textContent = orig;
-        }, 1300);
+        setTimeout(() => { btn.textContent = old; }, 1300);
       });
     });
 
-    /* 8. Cmd+K / Ctrl+K Spotlight Quick Switcher */
-    const cmdkBackdrop = document.getElementById("cmdk-backdrop");
-    const cmdkInput = document.getElementById("cmdk-input");
-    const cmdkItems = Array.from(document.querySelectorAll(".cmdk-item"));
-
-    function openCmdk() {
-      if (!cmdkBackdrop) return;
-      cmdkBackdrop.classList.add("open");
-      if (cmdkInput) {
-        cmdkInput.value = "";
-        filterCmdk("");
-        setTimeout(() => cmdkInput.focus(), 20);
-      }
-    }
-
-    function closeCmdk() {
-      cmdkBackdrop?.classList.remove("open");
-    }
-
-    function filterCmdk(q) {
-      const lower = q.trim().toLowerCase();
-      cmdkItems.forEach((item) => {
-        const txt = (item.textContent || "").toLowerCase();
-        item.style.display = !lower || txt.includes(lower) ? "" : "none";
-      });
-    }
-
-    document.getElementById("open-cmdk-btn")?.addEventListener("click", openCmdk);
-    cmdkBackdrop?.addEventListener("click", (e) => {
-      if (e.target === cmdkBackdrop) closeCmdk();
-    });
-    cmdkInput?.addEventListener("input", () => filterCmdk(cmdkInput.value));
-
-    cmdkItems.forEach((item) => {
-      item.addEventListener("click", () => {
-        const winId = item.getAttribute("data-cmd-win");
-        const action = item.getAttribute("data-cmd-action");
-        closeCmdk();
-        if (winId) {
-          openOrToggleWindow(winId, true);
-        } else if (action === "tile") {
-          setTileMode();
-        } else if (action === "free") {
-          setFreeMode();
-        } else if (action === "theme") {
-          document.querySelector("[data-toggle-theme]")?.click();
-        }
-      });
-    });
-
-    window.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (cmdkBackdrop?.classList.contains("open")) closeCmdk();
-        else openCmdk();
-      } else if (e.key === "Escape") {
-        closeCmdk();
-      }
-    });
-
-    /* 9. Initial Entry Window & URL Hash Routing (for /, /help/, /privacy/) */
-    focusWindow(document.getElementById("win-client"));
-
+    /* Entry Route & Hash Handling (/ , /help/ , /privacy/) */
     const entryWin = document.body.getAttribute("data-entry-window");
+    const entrySub = document.body.getAttribute("data-entry-subtab");
     const hash = (window.location.hash || "").replace(/^#/, "");
 
     if (entryWin) {
-      openOrToggleWindow(entryWin, true);
-      if (entryWin === "win-help") {
-        const hashMap = {
-          "quick-start": "help-pane-connect",
-          "proxy-immune": "help-pane-proxy",
-          "high-bitrate": "help-pane-display",
-          "mac-permissions": "help-pane-mac",
-          "mobile-shortcuts": "help-pane-mobile",
+      let targetSub = entrySub || "";
+      if (entryWin === "win-help" && hash) {
+        const map = {
+          "quick-start": "help-connect",
+          "proxy-immune": "help-proxy",
+          "high-bitrate": "help-bitrate",
+          "mac-permissions": "help-mac",
+          "mobile-shortcuts": "help-mobile",
         };
-        if (hash && hashMap[hash]) {
-          activateSubTab("win-help", hashMap[hash]);
-        }
+        if (map[hash]) targetSub = map[hash];
       }
+      showStageWindow(entryWin, targetSub);
     } else if (hash) {
-      if (hash === "downloads") openOrToggleWindow("win-download", true);
-      else if (hash === "self-host") openOrToggleWindow("win-deploy", true);
-      else if (hash === "help") openOrToggleWindow("win-help", true);
-      else if (hash === "privacy") openOrToggleWindow("win-about", true);
+      if (hash === "downloads") showStageWindow("win-download");
+      else if (hash === "self-host") showStageWindow("win-deploy", "dep-docker");
+      else if (hash === "help") showStageWindow("win-help");
+      else if (hash === "privacy") showStageWindow("win-deploy", "dep-privacy");
     }
   });
 })();

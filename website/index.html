@@ -4,478 +4,580 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OU LINK · 开源跨平台远程桌面客户端</title>
-  <meta name="description" content="OU LINK 是基于 RustDesk 1.5.3 构建的开源跨平台远程桌面客户端（macOS / Windows / Android），支持物理网卡接口绑定、免账号本地连接、自定义码率与 YUV 4:4:4 色彩采样。" />
+  <meta name="description" content="OU LINK 是基于 RustDesk 1.5.3 构建的开源跨平台远程桌面客户端（macOS / Windows / Android），支持物理网卡接口直绑防代理切换断连、免账号本地使用、自定义高码率与 YUV 4:4:4 色彩传输。" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261202mw" />
-  <script src="/app.js?v=20261202mw" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261202s2" />
+  <script src="/app.js?v=20261202s2" defer></script>
 </head>
 <body>
   <canvas id="bg-canvas"></canvas>
-  <div class="bg-grid-overlay"></div>
+  <div class="bg-dots"></div>
 
-  <div class="os-shell">
-    <!-- Top Unified System Menu Bar -->
-    <header class="os-menubar">
-      <div class="menubar-left">
-        <a href="/" class="brand-chip">
-          <img src="/assets/favicon.png" alt="OU LINK" />
-          <span>OU LINK</span>
-        </a>
-        <span class="ver-pill">v1.5.3-oulink.2</span>
-        <div class="active-win-indicator">
-          <span class="status-dot"></span>
-          <span id="active-win-name">客户端交互预览</span>
-        </div>
-      </div>
+  <div class="studio-shell">
+    <!-- Minimalist Airy Header -->
+    <header class="top-nav">
+      <a href="/" class="nav-brand">
+        <img src="/assets/favicon.png" alt="OU LINK" />
+        <span>OU LINK</span>
+        <span class="ver-tag">v1.5.3 Open Source</span>
+      </a>
 
-      <div class="menubar-center">
-        <div class="mode-switch" title="切换窗口排列模式（也可直接拖拽任意窗口标题栏进入自由多窗）">
-          <button type="button" id="mode-tile-btn" class="mode-btn active">⊞ 分屏平铺</button>
-          <button type="button" id="mode-free-btn" class="mode-btn">❐ 自由多窗</button>
-        </div>
-        <button type="button" id="open-cmdk-btn" class="top-btn" title="打开快速跳转面板 (⌘K / Ctrl+K)">⌘K 快捷面板</button>
-      </div>
-
-      <div class="menubar-right">
-        <div class="palette-group" title="切换配色主题">
+      <div class="nav-right">
+        <div class="palette-pill" title="切换配色方案">
           <span class="swatch active" style="background:#27272a" data-set-palette="porcelain" title="白瓷曜石"></span>
           <span class="swatch" style="background:#dc4c40" data-set-palette="coral" title="奶牛珊瑚"></span>
           <span class="swatch" style="background:#0d9468" data-set-palette="jade" title="松林翡翠"></span>
           <span class="swatch" style="background:#cf6534" data-set-palette="terracotta" title="暖砂陶土"></span>
         </div>
-        <button type="button" class="top-btn top-icon-btn" data-toggle-theme aria-label="切换日夜主题">☾</button>
-        <a class="top-btn top-gh-btn" href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener">GitHub</a>
-        <button type="button" class="top-btn primary" data-open-win="win-download">下载客户端</button>
-        <span id="menubar-clock" class="menubar-clock mono">--:--</span>
+        <button type="button" class="pill-btn icon-only" data-toggle-theme aria-label="切换日夜模式">☾</button>
+        <button type="button" id="reset-stage-btn" class="pill-btn" style="display:none" title="将所有拆出的悬浮窗归位">归位窗口</button>
+        <a class="pill-btn nav-gh" href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="pill-btn solid" data-open-stage="win-download">免费下载</button>
       </div>
     </header>
 
-    <!-- Multi-Window Workspace Stage (Zero Waterfall Scrolling!) -->
-    <main id="desktop-stage" class="desktop-stage layout-tile">
+    <!-- Spacious Two-Column Canvas: Left Editorial Intro + Right Floating Window Stage -->
+    <main class="canvas-workspace">
 
-      <!-- WINDOW 1: Interactive Client Preview & Overview (Main Left Slot) -->
-      <section id="win-client" class="app-window focused" data-slot="main" data-title="客户端交互预览">
-        <div class="win-titlebar">
-          <div class="win-lights">
-            <button type="button" class="w-dot close" title="关闭窗口至底部 Dock"></button>
-            <button type="button" class="w-dot min" title="最小化至底部 Dock"></button>
-            <button type="button" class="w-dot max" title="窗口放大 / 还原"></button>
-          </div>
-          <div class="win-title">OU LINK 客户端预览</div>
-          <span class="win-badge">演示数据已脱敏</span>
+      <!-- LEFT: Borderless Editorial Product Introduction (Full Breathing Space) -->
+      <section class="editorial-intro" aria-label="产品介绍">
+        <div class="intro-eyebrow">
+          <span class="live-dot"></span>
+          <span>免注册免登录 · 内置加密节点即开即连 · AGPL-3.0 开源</span>
         </div>
 
-        <div class="win-body client-win-body">
-          <div class="client-intro-strip">
-            <div class="client-intro-left">
-              <img src="/assets/logo.png" alt="OU LINK 图标" />
-              <div>
-                <div class="client-intro-title">开源跨平台远程桌面客户端（AGPL-3.0）</div>
-                <div class="client-intro-sub">基于 RustDesk 1.5.3 构建 · 免登录即开即用 · 物理网卡绑定减少代理切换断连</div>
-              </div>
-            </div>
-            <button type="button" class="mini-btn" data-open-win="win-help">查看 GIF 指南</button>
-          </div>
+        <div class="intro-heading-row">
+          <img class="intro-mascot" src="/assets/logo.png" alt="OU LINK 图标" />
+          <h1 class="intro-title">OU LINK 远程桌面</h1>
+        </div>
 
-          <div class="client-workspace">
-            <div class="client-cards-col">
-              <!-- Upper Host Info Card -->
-              <div class="c-card">
-                <div class="c-card-head">
-                  <span class="c-card-title">本机信息 <span class="online-pill">● 服务就绪</span></span>
-                  <span style="font-size:11.5px;color:var(--text-muted)">上半区：受控身份信息</span>
-                </div>
-                <div class="host-wells">
-                  <div class="h-well">
-                    <div class="h-well-label">本机 ID（脱敏示例）</div>
-                    <div class="h-well-row">
-                      <span class="h-id-val mono">102 480 916</span>
-                      <button type="button" id="sim-copy-id" class="mini-btn">复制</button>
-                    </div>
-                  </div>
-                  <div class="h-well">
-                    <div class="h-well-label">一次性验证码</div>
-                    <div class="h-well-row">
-                      <span id="sim-code-val" class="h-code-val mono">m7K3p9</span>
-                      <button type="button" id="sim-refresh-code" class="mini-btn">更新</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+        <p class="intro-desc">
+          基于 RustDesk <code>1.5.3</code> 内核二次开发的跨平台远程控制软件。针对远程协助配置网络代理（Clash Verge / Mihomo / Sing-box 系统代理与 TUN 虚拟网卡）时易断连的问题，底层采用物理网卡直绑机制保持连接；同时移除在线账号与商业推广入口，兼顾代码级清晰画质与轻量化操作体验。
+        </p>
 
-              <!-- Lower Remote Connect Card -->
-              <div class="c-card">
-                <div class="c-card-head">
-                  <span class="c-card-title">远程连接</span>
-                  <div class="seg-track">
-                    <button type="button" class="seg-btn active" data-conn-mode="desktop">控制桌面</button>
-                    <button type="button" class="seg-btn" data-conn-mode="file">文件传输</button>
-                    <button type="button" class="seg-btn" data-conn-mode="terminal">远程终端</button>
-                    <button type="button" class="seg-btn" data-conn-mode="port">端口转发</button>
-                  </div>
-                </div>
+        <!-- Clickable Feature Introduction Cards (Opens corresponding window on the right stage) -->
+        <div class="pillar-grid">
+          <button type="button" class="pillar-card" data-open-stage="win-intro" data-subtab="pane-proxy">
+            <strong>物理网卡防断连 <span class="arrow">→</span></strong>
+            <span>开关系统代理或 TUN 虚拟网卡时，锁定真实物理接口维持会话</span>
+          </button>
 
-                <div class="connect-bar">
-                  <input id="sim-remote-id" class="mono" type="text" value="315 704 289" aria-label="目标设备示例 ID" />
-                  <button type="button" id="sim-connect-btn" class="connect-go-btn">发起连接 →</button>
-                </div>
+          <button type="button" class="pillar-card" data-open-stage="win-intro" data-subtab="pane-display">
+            <strong>高帧率与 4:4:4 色彩 <span class="arrow">→</span></strong>
+            <span>支持 60/120Hz、自定义码率上限与 YUV 4:4:4 代码原色传输</span>
+          </button>
 
-                <div class="peer-chip-row">
-                  <span>点击设备回填 ID，点击「发起连接」可打开模拟会话窗口：</span>
-                  <div class="peer-chips">
-                    <span class="peer-chip mono" data-fill-peer="315 704 289" data-peer-name="测试主机-Win">● 测试主机-Win</span>
-                    <span class="peer-chip mono" data-fill-peer="208 615 340" data-peer-name="办公桌面-Mac">● 办公桌面-Mac</span>
-                  </div>
-                </div>
-              </div>
+          <button type="button" class="pillar-card" data-open-stage="win-compare">
+            <strong>免登录与差异对比 <span class="arrow">→</span></strong>
+            <span>连接记录纯本地保存，查看与常规版本 8 项具体差异</span>
+          </button>
 
-              <!-- Objective Highlights Bar -->
-              <div class="client-facts-bar">
-                <div class="fact-pill">
-                  <strong>物理接口绑定</strong>
-                  <span>代理或 TUN 启停时保持原物理链路</span>
-                </div>
-                <div class="fact-pill">
-                  <strong>无账号本地化</strong>
-                  <span>连接记录与备注仅保存在本机目录</span>
-                </div>
-                <div class="fact-pill">
-                  <strong>色彩与高帧率</strong>
-                  <span>可选 60/120Hz、自定义码率与 4:4:4</span>
-                </div>
-              </div>
-            </div>
+          <button type="button" class="pillar-card" data-open-stage="win-deploy">
+            <strong>私有部署与常见问题 <span class="arrow">→</span></strong>
+            <span>提供 Docker 一键自建信令中继方案、安全机制说明与 FAQ</span>
+          </button>
+        </div>
 
-            <!-- Right Collapsible Roller-Blind Drawer -->
-            <div class="quick-drawer-wrap">
-              <div id="quick-drawer-handle" class="quick-handle" title="展开或收起右侧快捷设备抽屉">‹ 快捷</div>
-              <div id="quick-drawer-panel" class="quick-panel">
-                <div class="quick-panel-inner">
-                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:2px">
-                    <strong>常用快捷设备</strong>
-                    <span style="color:var(--text-muted)">单击回填</span>
-                  </div>
-                  <div class="q-peer-item" data-fill-peer="315 704 289" data-peer-name="测试主机-Win">
-                    <div>
-                      <span class="q-peer-name">● 测试主机-Win</span>
-                      <span class="q-peer-id mono">315 704 289</span>
-                    </div>
-                    <span class="rec-tag">在线</span>
-                  </div>
-                  <div class="q-peer-item" data-fill-peer="208 615 340" data-peer-name="办公桌面-Mac">
-                    <div>
-                      <span class="q-peer-name">● 办公桌面-Mac</span>
-                      <span class="q-peer-id mono">208 615 340</span>
-                    </div>
-                    <span class="rec-tag">在线</span>
-                  </div>
-                  <div class="q-peer-item" data-fill-peer="409 128 653" data-peer-name="构建节点-Linux">
-                    <div>
-                      <span class="q-peer-name">● 构建节点-Linux</span>
-                      <span class="q-peer-id mono">409 128 653</span>
-                    </div>
-                    <span class="rec-tag">在线</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="intro-cta-row">
+          <button type="button" id="primary-dl-trigger" class="cta-btn primary" data-open-stage="win-download">⬇ 下载多平台客户端</button>
+          <button type="button" class="cta-btn" data-open-stage="win-help">📖 图文与 GIF 实操指南</button>
+        </div>
+
+        <div class="intro-os-note">
+          支持 macOS (Apple Silicon / Intel) · Windows 10/11 (免安装单文件版 / 服务版) · Android 64 位
         </div>
       </section>
 
-      <!-- WINDOW 2: Multi-Platform Downloads (Top-Right Slot) -->
-      <section id="win-download" class="app-window" data-slot="top-right" data-title="多平台客户端下载">
-        <div class="win-titlebar">
-          <div class="win-lights">
-            <button type="button" class="w-dot close" title="关闭窗口至底部 Dock"></button>
-            <button type="button" class="w-dot min" title="最小化至底部 Dock"></button>
-            <button type="button" class="w-dot max" title="窗口放大 / 还原"></button>
-          </div>
-          <div class="win-title">多平台客户端下载</div>
-          <span class="win-badge">Release v1.5.3-oulink.2</span>
-        </div>
+      <!-- RIGHT: Calm Single-Focus Floating Window Stage (Supports detaching multiple windows on demand) -->
+      <section id="window-stage" class="window-stage" aria-label="交互窗口舞台">
 
-        <div class="win-body">
-          <div class="dl-tabs-head">
-            <div class="seg-track">
-              <button type="button" class="seg-btn active" data-dl-filter="all">全部平台</button>
-              <button type="button" class="seg-btn" data-dl-filter="mac">macOS</button>
-              <button type="button" class="seg-btn" data-dl-filter="win">Windows</button>
-              <button type="button" class="seg-btn" data-dl-filter="android">Android</button>
+        <!-- WINDOW 1 (Default Active): Interactive Client Preview -->
+        <article id="win-client" class="app-window focused" data-title="客户端交互预览">
+          <div class="win-bar">
+            <div class="win-dots">
+              <button type="button" class="w-dot close" title="关闭窗口"></button>
+              <button type="button" class="w-dot min" title="收起窗口"></button>
+              <button type="button" class="w-dot max" title="展开大窗 / 还原"></button>
             </div>
-            <a class="mini-btn" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">校验与发行页 ↗</a>
-          </div>
-
-          <div class="dl-list">
-            <div class="dl-row" data-os="mac">
-              <div class="dl-info">
-                <strong>macOS · Apple Silicon <span class="rec-slot"></span></strong>
-                <span>适用于 M1 / M2 / M3 / M4 芯片 Mac · <code>arm64.dmg</code> (31.0 MB)</span>
-              </div>
-              <a class="dl-btn" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-macos-arm64.dmg">下载 .dmg</a>
-            </div>
-
-            <div class="dl-row" data-os="mac">
-              <div class="dl-info">
-                <strong>macOS · Intel</strong>
-                <span>适用于 Intel 处理器 Mac · <code>x86_64.dmg</code> (37.0 MB)</span>
-              </div>
-              <a class="dl-btn secondary" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-macos-x86_64.dmg">下载 .dmg</a>
-            </div>
-
-            <div class="dl-row" data-os="win">
-              <div class="dl-info">
-                <strong>Windows 10/11 · 免安装单文件版 <span class="rec-slot"></span></strong>
-                <span>双击直接运行，适合单次远程协助 · <code>portable.exe</code> (24.8 MB)</span>
-              </div>
-              <a class="dl-btn" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-windows-x64-portable.exe">下载单文件版</a>
-            </div>
-
-            <div class="dl-row" data-os="win">
-              <div class="dl-info">
-                <strong>Windows 10/11 · 系统服务安装版</strong>
-                <span>支持开机自启与锁屏/UAC 界面控制 · <code>install.exe</code> (24.8 MB)</span>
-              </div>
-              <a class="dl-btn secondary" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-windows-x64-install.exe">下载安装版</a>
-            </div>
-
-            <div class="dl-row" data-os="android">
-              <div class="dl-info">
-                <strong>Android · 64 位客户端 <span class="rec-slot"></span></strong>
-                <span>独立包名可与原版共存 · <code>arm64-v8a.apk</code> (30.2 MB)</span>
-              </div>
-              <a class="dl-btn" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-android-arm64.apk">下载 .apk</a>
+            <div class="win-bar-title">OU LINK 客户端界面预览（演示 ID 已脱敏）</div>
+            <div class="win-bar-actions">
+              <button type="button" class="win-chip-btn" data-detach-win="win-client" title="拆出为独立悬浮窗，可与其他窗口同屏并排查看">❐ 拆出悬浮</button>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- WINDOW 3: Interactive Route & Display Inspector (Bottom-Right Slot) -->
-      <section id="win-tech" class="app-window" data-slot="bottom-right" data-title="网络路由与画质实测">
-        <div class="win-titlebar">
-          <div class="win-lights">
-            <button type="button" class="w-dot close" title="关闭窗口至底部 Dock"></button>
-            <button type="button" class="w-dot min" title="最小化至底部 Dock"></button>
-            <button type="button" class="w-dot max" title="窗口放大 / 还原"></button>
-          </div>
-          <div class="win-title">网络路由与画质机制</div>
-          <div class="seg-track" data-tab-group="tech-tabs">
-            <button type="button" class="seg-btn active" data-tab-target="tech-pane-route">网卡直绑模拟</button>
-            <button type="button" class="seg-btn" data-tab-target="tech-pane-chroma">4:4:4 色彩对比</button>
-            <button type="button" class="seg-btn" data-tab-target="tech-pane-diff">版本差异</button>
-          </div>
-        </div>
-
-        <div class="win-body">
-          <!-- Tab 1: Interactive Proxy / TUN Route Lab -->
-          <div id="tech-pane-route" class="route-lab" data-tab-pane="tech-tabs">
-            <div class="route-switches">
-              <div style="display:flex;gap:7px;flex-wrap:wrap">
-                <button type="button" id="toggle-sys-proxy" class="toggle-chip">
-                  <span class="switch-indicator"></span>
-                  <span>模拟系统代理：<strong class="sw-state">关闭</strong></span>
-                </button>
-                <button type="button" id="toggle-tun-mode" class="toggle-chip">
-                  <span class="switch-indicator"></span>
-                  <span>模拟 TUN 虚拟网卡：<strong class="sw-state">关闭</strong></span>
-                </button>
-              </div>
-              <span class="mono" style="font-size:11.5px;color:var(--text-muted)">会话计时 <strong id="route-uptime" style="color:var(--text)">00:08:44</strong></span>
-            </div>
-
-            <div class="route-lanes">
-              <div id="lane-normal-app" class="r-lane">
-                <div class="r-lane-top">
-                  <strong>常规应用网络请求</strong>
-                  <span id="normal-route-desc" class="mono" style="color:var(--text-muted)">默认路由 en0 (192.168.1.108)</span>
+          <div class="win-content" style="padding:0">
+            <div class="client-sim-wrap">
+              <div class="client-sim-main">
+                <!-- Upper Host Identity Card -->
+                <div class="sim-card">
+                  <div class="sim-card-head">
+                    <span class="sim-card-title">本机信息 <span class="status-tag">● 在线就绪</span></span>
+                    <span style="font-size:11.5px;color:var(--text-muted)">上半区：本机受控凭据</span>
+                  </div>
+                  <div class="sim-wells">
+                    <div class="sim-well">
+                      <div class="sim-well-label">本机 ID（脱敏示例）</div>
+                      <div class="sim-well-row">
+                        <span class="sim-id-num mono">102 480 916</span>
+                        <button type="button" id="sim-copy-id" class="mini-btn">复制</button>
+                      </div>
+                    </div>
+                    <div class="sim-well">
+                      <div class="sim-well-label">一次性验证码</div>
+                      <div class="sim-well-row">
+                        <span id="sim-code-val" class="sim-code-txt mono">m7K3p9</span>
+                        <button type="button" id="sim-refresh-code" class="mini-btn">刷新</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div class="r-pipe">
-                  <span class="r-packet"></span>
-                  <span class="r-packet p2"></span>
+
+                <!-- Lower Remote Connect Card -->
+                <div class="sim-card">
+                  <div class="sim-card-head">
+                    <span class="sim-card-title">远程连接</span>
+                    <div class="seg-bar">
+                      <button type="button" class="seg-item active" data-conn-mode>控制桌面</button>
+                      <button type="button" class="seg-item" data-conn-mode>文件传输</button>
+                      <button type="button" class="seg-item" data-conn-mode>远程终端</button>
+                      <button type="button" class="seg-item" data-conn-mode>端口转发</button>
+                    </div>
+                  </div>
+
+                  <div class="connect-capsule">
+                    <input id="sim-remote-id" class="mono" type="text" value="315 704 289" aria-label="目标设备示例 ID" />
+                    <button type="button" id="sim-connect-btn" class="connect-btn">发起连接 →</button>
+                  </div>
+
+                  <div class="recent-row">
+                    <span>点击「发起连接」可弹出模拟远控双窗效果：</span>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      <span class="peer-tag mono" data-fill-peer="315 704 289" data-peer-name="测试主机-Win">● 测试主机-Win</span>
+                      <span class="peer-tag mono" data-fill-peer="208 615 340" data-peer-name="办公桌面-Mac">● 办公桌面-Mac</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div class="r-lane">
-                <div class="r-lane-top">
-                  <strong>OU LINK 远控 Socket (<code>IP_BOUND_IF / IP_UNICAST_IF</code>)</strong>
-                  <span id="oulink-route-desc" class="mono" style="color:var(--ok)">绑定物理网卡 en0 · 会话正常</span>
+              <!-- Right Collapsible Roller-Blind Drawer -->
+              <div class="drawer-col">
+                <div id="drawer-handle" class="drawer-handle" title="点击展开或收起常用快捷设备抽屉">‹ 快捷</div>
+                <div id="drawer-panel" class="drawer-body">
+                  <div class="drawer-inner">
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px">
+                      <strong>快捷设备抽屉</strong>
+                      <span style="color:var(--text-muted)">点选回填</span>
+                    </div>
+                    <div class="d-peer" data-fill-peer="315 704 289" data-peer-name="测试主机-Win">
+                      <strong>● 测试主机-Win</strong>
+                      <span class="mono">315 704 289</span>
+                    </div>
+                    <div class="d-peer" data-fill-peer="208 615 340" data-peer-name="办公桌面-Mac">
+                      <strong>● 办公桌面-Mac</strong>
+                      <span class="mono">208 615 340</span>
+                    </div>
+                    <div class="d-peer" data-fill-peer="409 128 653" data-peer-name="构建节点-Linux">
+                      <strong>● 构建节点-Linux</strong>
+                      <span class="mono">409 128 653</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="r-pipe">
-                  <span class="r-packet"></span>
-                  <span class="r-packet p2"></span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- WINDOW 2: Detailed Feature & Architecture Introductions -->
+        <article id="win-intro" class="app-window is-hidden" data-title="核心原理与设计详解">
+          <div class="win-bar">
+            <div class="win-dots">
+              <button type="button" class="w-dot close" title="关闭窗口"></button>
+              <button type="button" class="w-dot min" title="收起窗口"></button>
+              <button type="button" class="w-dot max" title="展开大窗阅读 / 还原"></button>
+            </div>
+            <div class="win-bar-title">核心技术原理与界面重构说明</div>
+            <div class="win-bar-actions">
+              <button type="button" class="win-chip-btn" data-expand-win="win-intro">⤢ 展开阅读</button>
+              <button type="button" class="win-chip-btn" data-detach-win="win-intro">❐ 拆出悬浮</button>
+            </div>
+          </div>
+
+          <div class="win-content" data-tab-scope="intro">
+            <div class="win-subnav">
+              <button type="button" class="subtab-btn active" data-subtab-btn="pane-proxy">1. 物理网卡防断连</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="pane-display">2. 画质、帧率与 4:4:4</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="pane-ui">3. 界面布局与无账号设计</button>
+            </div>
+
+            <!-- Sub-pane 1: Proxy / TUN Immunity -->
+            <div id="pane-proxy" class="detail-pane active" data-subtab-pane>
+              <p class="detail-lead">
+                在常规远程桌面中，当主控端或受控端开启代理软件（尤其是全局 <code>TUN</code> 虚拟网卡改写系统默认路由表）时，正在进行的 TCP/UDP 会话往往会被切入代理隧道，引发连接中断。OU LINK 从三层链路对此进行了针对性处理：
+              </p>
+
+              <!-- Live Interactive Route Simulator -->
+              <div class="route-box">
+                <div class="route-controls">
+                  <div style="display:flex;gap:7px;flex-wrap:wrap">
+                    <button type="button" id="sw-sys-proxy" class="sw-btn">
+                      <span class="sw-dot"></span>
+                      <span>模拟开启系统代理：<strong class="sw-txt">关</strong></span>
+                    </button>
+                    <button type="button" id="sw-tun-mode" class="sw-btn">
+                      <span class="sw-dot"></span>
+                      <span>模拟开启 TUN 虚拟网卡：<strong class="sw-txt">关</strong></span>
+                    </button>
+                  </div>
+                  <span class="mono" style="font-size:11.5px;color:var(--text-muted)">连续在线 <strong id="live-uptime" style="color:var(--text)">00:12:08</strong></span>
+                </div>
+
+                <div id="lane-normal" class="lane-card">
+                  <div class="lane-head">
+                    <strong>普通软件网络流量</strong>
+                    <span id="lane-normal-txt" class="mono" style="color:var(--text-muted)">走默认路由 en0 (192.168.1.108)</span>
+                  </div>
+                  <div class="lane-pipe"><span class="pkt"></span><span class="pkt p2"></span></div>
+                </div>
+
+                <div class="lane-card">
+                  <div class="lane-head">
+                    <strong>OU LINK 远控 Socket</strong>
+                    <span id="lane-oulink-txt" class="mono" style="color:var(--ok)">锁定物理接口 en0 · 会话保持在线</span>
+                  </div>
+                  <div class="lane-pipe"><span class="pkt"></span><span class="pkt p2"></span></div>
+                </div>
+              </div>
+
+              <div class="detail-points">
+                <div class="point-box">
+                  <strong>① Socket 物理接口直绑</strong>
+                  <span>建立信令与数据连接前自动解析真实网关网卡，通过 <code>IP_BOUND_IF</code>（macOS）与 <code>IP_UNICAST_IF</code>（Windows）锁定出口网卡。</span>
+                </div>
+                <div class="point-box">
+                  <strong>② 过滤虚拟网卡打洞候选</strong>
+                  <span>在 P2P 候选收集阶段自动排除 <code>utun</code>、<code>Mihomo</code>、<code>Clash</code>、<code>Wintun</code> 等虚拟适配器地址，防止无效握手超时。</span>
+                </div>
+              </div>
+
+              <div class="showcase-img-wrap">
+                <img src="/assets/arch-proxy-immune.png" alt="物理网卡绑定架构示意（脱敏）" />
+              </div>
+            </div>
+
+            <!-- Sub-pane 2: Display, Framerate & YUV 4:4:4 -->
+            <div id="pane-display" class="detail-pane" data-subtab-pane>
+              <p class="detail-lead">
+                针对远程编写代码、查看终端红绿 Diff 以及高分屏界面核对场景，OU LINK 开放了更高的帧率、码率调节范围与全色度采样支持，并优化了苹果硬件编码器的瞬时峰值控制：
+              </p>
+
+              <div class="chroma-compare">
+                <div class="chroma-layer subsampled mono">
+                  <div><span style="color:#f87171">- const route = defaultSystemGateway();</span></div>
+                  <div><span style="color:#34d399">+ bindSocketToPhysicalNic(fd, "en0");</span></div>
+                  <div><span style="color:#60a5fa">pub fn</span> <span style="color:#fbbf24">configure_encoder</span>(fps: u32) {</div>
+                  <div>&nbsp;&nbsp;set_pixel_format(<span style="color:#c084fc">Chroma::Yuv444</span>);</div>
+                  <div>}</div>
+                </div>
+                <div id="chroma-crisp" class="chroma-layer crisp mono">
+                  <div><span style="color:#f87171">- const route = defaultSystemGateway();</span></div>
+                  <div><span style="color:#34d399">+ bindSocketToPhysicalNic(fd, "en0");</span></div>
+                  <div><span style="color:#60a5fa">pub fn</span> <span style="color:#fbbf24">configure_encoder</span>(fps: u32) {</div>
+                  <div>&nbsp;&nbsp;set_pixel_format(<span style="color:#c084fc">Chroma::Yuv444</span>);</div>
+                  <div>}</div>
+                </div>
+                <span class="chroma-label l">常规 YUV 4:2:0 色度压缩</span>
+                <span class="chroma-label r">YUV 4:4:4 原始色度保留</span>
+                <div id="chroma-line" class="chroma-line"><div class="chroma-handle">↔</div></div>
+                <input id="chroma-slider" class="chroma-input" type="range" min="10" max="90" value="50" aria-label="拖动滑块对比文字清晰度" />
+              </div>
+
+              <div class="detail-points">
+                <div class="point-box">
+                  <strong>60Hz / 120Hz 与高码率</strong>
+                  <span>支持最高 <code>120fps</code> 帧率选项与最高 <code>5000%</code> 自定义码率滑块，局域网或高上行宽带下可显著减少滚动拖影。</span>
+                </div>
+                <div class="point-box">
+                  <strong>macOS VideoToolbox 稳态约束</strong>
+                  <span>配置硬件编码器 <code>DataRateLimits</code> 峰值上限并关闭 B 帧重排（<code>AllowFrameReordering = false</code>），减少窗口快速拖动时的卡顿。</span>
                 </div>
               </div>
             </div>
 
-            <p style="font-size:11.5px;color:var(--text-muted);line-height:1.5">
-              点击上方按钮可交互演示：当受控端或主控端启停代理工具（含 TUN 虚拟网卡接管默认路由）时，OU LINK 通过绑定默认网关对应的物理接口并过滤虚拟候选地址，避免控制连接因路由切换中断。
+            <!-- Sub-pane 3: UI & Accountless Architecture -->
+            <div id="pane-ui" class="detail-pane" data-subtab-pane>
+              <p class="detail-lead">
+                OU LINK 重新设计了桌面客户端的交互层次，并采用纯粹的无账号本地化模式——无需自建账号数据库，也不会将用户的常用设备列表上传至任何云端：
+              </p>
+
+              <div class="showcase-img-wrap">
+                <img src="/assets/ui-showcase-dual.png" alt="浅色与深色双外观实机界面预览（脱敏）" />
+              </div>
+
+              <div class="detail-points">
+                <div class="point-box">
+                  <strong>上下双区 + 右侧快捷卷帘</strong>
+                  <span>上半区展示本机 ID 与动态验证码，下半区专注发起连接；常用机器收纳在右侧可收折「快捷」卷帘中，界面干净无干扰。</span>
+                </div>
+                <div class="point-box">
+                  <strong>4 套低饱和配色与日夜秒切</strong>
+                  <span>内置白瓷曜石、奶牛珊瑚、松林翡翠、暖砂陶土四套配色方案，点击标题栏图标即可在深浅模式间即时切换。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- WINDOW 3: Full 8-Row Objective Comparison Table -->
+        <article id="win-compare" class="app-window is-hidden" data-title="版本详细差异对比">
+          <div class="win-bar">
+            <div class="win-dots">
+              <button type="button" class="w-dot close" title="关闭窗口"></button>
+              <button type="button" class="w-dot min" title="收起窗口"></button>
+              <button type="button" class="w-dot max" title="展开大窗阅读 / 还原"></button>
+            </div>
+            <div class="win-bar-title">OU LINK 与常规远控方案对比</div>
+            <div class="win-bar-actions">
+              <button type="button" class="win-chip-btn" data-expand-win="win-compare">⤢ 展开阅读</button>
+              <button type="button" class="win-chip-btn" data-detach-win="win-compare">❐ 拆出悬浮</button>
+            </div>
+          </div>
+
+          <div class="win-content">
+            <p class="detail-lead" style="margin-bottom:14px">
+              以下从网络机制、隐私方式、画质选项与使用门槛等维度，客观列出 OU LINK 定制版与原版默认构建、常见商业远控工具的差异：
             </p>
-          </div>
-
-          <!-- Tab 2: YUV 4:2:0 vs 4:4:4 Split Slider -->
-          <div id="tech-pane-chroma" style="display:none;flex-direction:column;gap:10px" data-tab-pane="tech-tabs">
-            <div class="chroma-compare">
-              <div class="chroma-layer subsampled">
-                <div><span style="color:#f87171">- const proxyMode = "tun_global";</span></div>
-                <div><span style="color:#34d399">+ bindPhysicalInterface(sockFd, "en0");</span></div>
-                <div><span style="color:#60a5fa">fn</span> <span style="color:#fbbf24">clamp_videotoolbox_bitrate</span>(kbps: u32) {</div>
-                <div>&nbsp;&nbsp;encoder.set_color_subsampling(<span style="color:#c084fc">Yuv444</span>);</div>
-                <div>}</div>
-              </div>
-              <div id="chroma-crisp-layer" class="chroma-layer crisp">
-                <div><span style="color:#f87171">- const proxyMode = "tun_global";</span></div>
-                <div><span style="color:#34d399">+ bindPhysicalInterface(sockFd, "en0");</span></div>
-                <div><span style="color:#60a5fa">fn</span> <span style="color:#fbbf24">clamp_videotoolbox_bitrate</span>(kbps: u32) {</div>
-                <div>&nbsp;&nbsp;encoder.set_color_subsampling(<span style="color:#c084fc">Yuv444</span>);</div>
-                <div>}</div>
-              </div>
-              <span class="chroma-tag left">YUV 4:2:0 色度抽样</span>
-              <span class="chroma-tag right">YUV 4:4:4 全色度保留</span>
-              <div id="chroma-divider" class="chroma-divider">
-                <div class="chroma-knob">↔</div>
-              </div>
-              <input id="chroma-range" class="chroma-slider-input" type="range" min="8" max="92" value="50" aria-label="拖动对比色彩采样清晰度" />
-            </div>
-            <p style="font-size:11.5px;color:var(--text-muted);line-height:1.5">
-              左右拖动滑块对比：在深色背景红绿代码文字场景下，开启 <code>YUV 4:4:4</code> 可减少色度半分辨率抽样造成的彩色字边缘发虚；画质菜单同时支持 <code>60Hz / 120Hz</code> 与自定义码率上限调节。
-            </p>
-          </div>
-
-          <!-- Tab 3: Objective Feature Comparison -->
-          <div id="tech-pane-diff" style="display:none" data-tab-pane="tech-tabs">
-            <table class="mini-table">
+            <table class="comp-table">
               <thead>
                 <tr>
-                  <th>维度</th>
-                  <th>OU LINK 定制版</th>
-                  <th>常规默认构建</th>
+                  <th>对比维度</th>
+                  <th>OU LINK (v1.5.3 定制)</th>
+                  <th>常规原版默认构建</th>
+                  <th>常见商业远控软件</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>代理与 TUN 切换</td>
-                  <td>Socket 绑定物理网卡 + 过滤虚拟网卡候选</td>
-                  <td>跟随系统路由表，切换时易触发重连</td>
+                  <td><strong>开关代理 / TUN 模式</strong></td>
+                  <td>物理网卡直绑 + 过滤虚拟候选，保持连接</td>
+                  <td>跟随全局路由切换，易发生掉线重连</td>
+                  <td>多数跟随系统路由，易受全局 TUN 影响</td>
                 </tr>
                 <tr>
-                  <td>账号与设备记录</td>
-                  <td>移除在线登录，连接历史与备注纯本地保存</td>
-                  <td>包含云端账号登录与地址簿入口</td>
+                  <td><strong>账号登录要求</strong></td>
+                  <td>无需注册登录，移除全部在线账号入口</td>
+                  <td>保留账号登录与云端同步面板</td>
+                  <td>通常强制要求双端登录手机号或账号</td>
                 </tr>
                 <tr>
-                  <td>桌面交互布局</td>
-                  <td>上下双卡分区 + 右侧收折快捷抽屉 + 4 套色卡</td>
-                  <td>传统左右侧栏与底部标签卡片列表</td>
+                  <td><strong>常用设备保存方式</strong></td>
+                  <td>纯本地配置存储 + 右侧快捷卷帘抽屉</td>
+                  <td>本地历史标签或需登录同步云端地址簿</td>
+                  <td>存储在厂商中心化云端服务器</td>
                 </tr>
                 <tr>
-                  <td>编码限流优化</td>
-                  <td>补充 macOS VideoToolbox 峰值码率约束参数</td>
-                  <td>高动态画面偶发瞬时码率突增</td>
+                  <td><strong>色彩采样（代码清晰度）</strong></td>
+                  <td>支持免费开启 <code>YUV 4:4:4</code> 全色度模式</td>
+                  <td>支持（部分入口较深）</td>
+                  <td>多需付费专业版或设计版订阅解锁</td>
+                </tr>
+                <tr>
+                  <td><strong>帧率与码率调节</strong></td>
+                  <td>支持 <code>60/120Hz</code> 与最高 <code>5000%</code> 码率滑块</td>
+                  <td>默认滑块上限较低</td>
+                  <td>免费版通常限制 30Hz 与基础清晰度</td>
+                </tr>
+                <tr>
+                  <td><strong>macOS 硬件编码优化</strong></td>
+                  <td>增加 VideoToolbox 峰值限流与禁 B 帧重排</td>
+                  <td>使用默认编码器参数</td>
+                  <td>闭源实现，不可自行审计调优</td>
+                </tr>
+                <tr>
+                  <td><strong>商业推广与购买入口</strong></td>
+                  <td>无任何套餐推广、广告或付费链接</td>
+                  <td>界面含官方托管方案外链提示</td>
+                  <td>普遍含会员弹窗与功能限速提示</td>
+                </tr>
+                <tr>
+                  <td><strong>开源与私有化部署</strong></td>
+                  <td><code>AGPL-3.0</code> 全开源，附一键自建脚本</td>
+                  <td><code>AGPL-3.0</code> 开源</td>
+                  <td>闭源，企业私有化部署费用较高</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
+        </article>
 
-      <!-- WINDOW 4: GIF Illustrated Help Center (Opens via Dock or /help/) -->
-      <section id="win-help" class="app-window is-hidden" data-title="图文与 GIF 使用指南">
-        <div class="win-titlebar overlay-drag">
-          <div class="win-lights">
-            <button type="button" class="w-dot close" title="关闭窗口"></button>
-            <button type="button" class="w-dot min" title="最小化"></button>
-            <button type="button" class="w-dot max" title="最大化 / 还原"></button>
+        <!-- WINDOW 4: Multi-Platform Downloads -->
+        <article id="win-download" class="app-window is-hidden" data-title="多平台客户端下载">
+          <div class="win-bar">
+            <div class="win-dots">
+              <button type="button" class="w-dot close" title="关闭窗口"></button>
+              <button type="button" class="w-dot min" title="收起窗口"></button>
+              <button type="button" class="w-dot max" title="展开大窗 / 还原"></button>
+            </div>
+            <div class="win-bar-title">下载多平台客户端 · v1.5.3-oulink.2</div>
+            <div class="win-bar-actions">
+              <a class="win-chip-btn" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">GitHub Releases ↗</a>
+              <button type="button" class="win-chip-btn" data-detach-win="win-download">❐ 拆出悬浮</button>
+            </div>
           </div>
-          <div class="win-title">OU LINK 实操使用指南（脱敏动图）</div>
-          <span class="win-badge">分步切换 · 无长页滚动</span>
-        </div>
 
-        <div class="win-body">
-          <div class="help-split" data-tab-group="help-tabs">
-            <nav class="help-nav">
-              <button type="button" class="help-tab-btn active" data-tab-target="help-pane-connect">1. 发起连接与快捷栏</button>
-              <button type="button" class="help-tab-btn" data-tab-target="help-pane-proxy">2. 远程调试代理工具</button>
-              <button type="button" class="help-tab-btn" data-tab-target="help-pane-display">3. 画质、帧率与 4:4:4</button>
-              <button type="button" class="help-tab-btn" data-tab-target="help-pane-mac">4. macOS 受控权限配置</button>
-              <button type="button" class="help-tab-btn" data-tab-target="help-pane-mobile">5. 移动端快捷操作</button>
-            </nav>
+          <div class="win-content" data-tab-scope="dl">
+            <div class="win-subnav">
+              <button type="button" class="subtab-btn active" data-dl-filter="all">全部平台</button>
+              <button type="button" class="subtab-btn" data-dl-filter="mac">macOS</button>
+              <button type="button" class="subtab-btn" data-dl-filter="win">Windows</button>
+              <button type="button" class="subtab-btn" data-dl-filter="android">Android</button>
+            </div>
 
-            <div>
-              <div id="help-pane-connect" class="help-pane active" data-tab-pane="help-tabs">
-                <div class="help-gif-box">
-                  <img src="/assets/demo-connect-drawer.gif" alt="连接与右侧快捷卷帘演示" />
+            <div class="dl-cards">
+              <div class="dl-item" data-os="mac">
+                <div class="dl-item-meta">
+                  <strong>macOS · Apple Silicon 版 <span class="rec-slot"></span></strong>
+                  <span>适用于 M1 / M2 / M3 / M4 芯片 Mac · <code>OU-LINK-1.5.3-macos-arm64.dmg</code> (31.0 MB)</span>
                 </div>
-                <ul class="step-items">
-                  <li><strong>免登录直连</strong>：打开客户端后无需注册账号，在下半区输入对方 9 位 ID 回车即可发起验证码认证或免密请求确认。</li>
-                  <li><strong>右侧快捷设备抽屉</strong>：点击窗口右侧「‹ 快捷」拉手展开抽屉，可将已连接过的设备一键加入常用列表并设置本地备注名。</li>
-                </ul>
+                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-macos-arm64.dmg">下载 .dmg</a>
               </div>
 
-              <div id="help-pane-proxy" class="help-pane" data-tab-pane="help-tabs">
-                <div class="help-gif-box">
-                  <img src="/assets/demo-proxy-switch.gif" alt="代理与 TUN 模式切换演示" />
+              <div class="dl-item" data-os="mac">
+                <div class="dl-item-meta">
+                  <strong>macOS · Intel 版</strong>
+                  <span>适用于 Intel 芯片 Mac · <code>OU-LINK-1.5.3-macos-x86_64.dmg</code> (37.0 MB)</span>
                 </div>
-                <ul class="step-items">
-                  <li><strong>适用场景</strong>：远程协助他人配置 Clash Verge、Mihomo、Sing-box 或旁路由网关，需要在远控过程中反复开启/关闭系统代理或 TUN 模式。</li>
-                  <li><strong>工作方式</strong>：该机制默认随连接自动生效，无需手动勾选开关；只要两端底层物理宽带仍可连通，切换代理规则时控制会话保持在线。</li>
-                </ul>
+                <a class="dl-action alt" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-macos-x86_64.dmg">下载 .dmg</a>
               </div>
 
-              <div id="help-pane-display" class="help-pane" data-tab-pane="help-tabs">
-                <div class="help-gif-box">
-                  <img src="/assets/03-high-bitrate.gif" alt="画质与码率调节演示" />
+              <div class="dl-item" data-os="win">
+                <div class="dl-item-meta">
+                  <strong>Windows 10/11 · 免安装绿色单文件版 <span class="rec-slot"></span></strong>
+                  <span>双击即用、关闭即退，适合临时协助亲友或客户 · <code>portable.exe</code> (24.8 MB)</span>
                 </div>
-                <ul class="step-items">
-                  <li><strong>调整入口</strong>：建立远控后，点击会话顶部悬浮工具栏中的「显示（屏幕图标）」菜单。</li>
-                  <li><strong>参数建议</strong>：代码阅读或界面校对可开启 <code>真彩 4:4:4</code> 编码格式；高刷显示器可在设置中将帧率调整为 <code>60fps</code> 或 <code>120fps</code> 并按带宽调节自定义码率滑块。</li>
-                </ul>
+                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-windows-x64-portable.exe">下载单文件版</a>
               </div>
 
-              <div id="help-pane-mac" class="help-pane" data-tab-pane="help-tabs">
-                <div class="help-gif-box">
-                  <img src="/assets/04-mac-permissions.gif" alt="macOS 权限开启向导" />
+              <div class="dl-item" data-os="win">
+                <div class="dl-item-meta">
+                  <strong>Windows 10/11 · 系统服务安装版</strong>
+                  <span>支持开机自启、锁屏密码输入与 UAC 弹窗操作，适合固定主机 · <code>install.exe</code> (24.8 MB)</span>
                 </div>
-                <ul class="step-items">
-                  <li><strong>仅受控端需要</strong>：当某台 Mac 需要「被别人远程控制」时，需在 macOS「系统设置 › 隐私与安全性」中授予三项系统权限。</li>
-                  <li><strong>权限清单</strong>：① 录屏与系统录音（采集桌面画面）；② 辅助功能（响应远程鼠标键盘）；③ 输入监控（同步组合快捷键）。</li>
-                </ul>
+                <a class="dl-action alt" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-windows-x64-install.exe">下载安装版</a>
               </div>
 
-              <div id="help-pane-mobile" class="help-pane" data-tab-pane="help-tabs">
-                <ul class="step-items">
-                  <li><strong>独立共存安装</strong>：Android 客户端采用独立应用包名，可与手机内其他远程工具同时安装互不覆盖。</li>
-                  <li><strong>触控与组合键栏</strong>：连接桌面后底部提供常用修饰键（<code>Ctrl</code> / <code>Alt</code> / <code>Win/Cmd</code> / <code>Esc</code> / 方向键），支持触控指针模式与手势滚轮缩放。</li>
-                </ul>
+              <div class="dl-item" data-os="android">
+                <div class="dl-item-meta">
+                  <strong>Android · 64 位手机与平板客户端 <span class="rec-slot"></span></strong>
+                  <span>独立应用包名可与原版共存，内置远程修饰快捷键栏 · <code>arm64.apk</code> (30.2 MB)</span>
+                </div>
+                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-android-arm64.apk">下载 .apk</a>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </article>
 
-      <!-- WINDOW 5: Sanitized Self-Host Deployment Window (Opens via Dock) -->
-      <section id="win-deploy" class="app-window is-hidden" data-title="私有节点自建指南">
-        <div class="win-titlebar overlay-drag">
-          <div class="win-lights">
-            <button type="button" class="w-dot close" title="关闭窗口"></button>
-            <button type="button" class="w-dot min" title="最小化"></button>
-            <button type="button" class="w-dot max" title="最大化 / 还原"></button>
+        <!-- WINDOW 5: GIF Step-by-Step Illustrated Help Guide -->
+        <article id="win-help" class="app-window is-hidden" data-title="图文与 GIF 实操指南">
+          <div class="win-bar">
+            <div class="win-dots">
+              <button type="button" class="w-dot close" title="关闭窗口"></button>
+              <button type="button" class="w-dot min" title="收起窗口"></button>
+              <button type="button" class="w-dot max" title="展开大窗阅读 / 还原"></button>
+            </div>
+            <div class="win-bar-title">图文与 GIF 实操使用指南（全脱敏录制）</div>
+            <div class="win-bar-actions">
+              <button type="button" class="win-chip-btn" data-expand-win="win-help">⤢ 展开阅读</button>
+              <button type="button" class="win-chip-btn" data-detach-win="win-help">❐ 拆出悬浮</button>
+            </div>
           </div>
-          <div class="win-title">私有信令与中继服务端部署（脱敏示例）</div>
-          <div class="seg-track" data-tab-group="deploy-tabs">
-            <button type="button" class="seg-btn active" data-tab-target="deploy-docker">Linux Docker</button>
-            <button type="button" class="seg-btn" data-tab-target="deploy-win">Windows 脚本</button>
-            <button type="button" class="seg-btn" data-tab-target="deploy-ports">端口说明</button>
-          </div>
-        </div>
 
-        <div class="win-body">
-          <div id="deploy-docker" data-tab-pane="deploy-tabs">
-            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
-              如需在自有云服务器（以下使用文档示例地址 <code>203.0.113.10</code>）部署独立信令与中继服务，可使用 Docker Compose 启动并开启 <code>-k _</code> 公钥校验：
-            </p>
-            <div class="code-box selectable">
-              <button type="button" class="copy-code-btn" data-copy-target="code-docker">复制配置</button>
-              <pre id="code-docker"><code>services:
+          <div class="win-content" data-tab-scope="help">
+            <div class="win-subnav">
+              <button type="button" class="subtab-btn active" data-subtab-btn="help-connect">1. 连接与快捷抽屉</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="help-proxy">2. 远程调试代理</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="help-bitrate">3. 高码率与 4:4:4</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="help-mac">4. macOS 权限开启</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="help-mobile">5. 移动端快捷键</button>
+            </div>
+
+            <div id="help-connect" class="detail-pane active" data-subtab-pane>
+              <div class="showcase-img-wrap">
+                <img src="/assets/demo-connect-drawer.gif" alt="发起连接与右侧快捷抽屉演示 GIF" />
+              </div>
+              <div class="qa-item">
+                <strong>免登录连接与常用设备固定</strong>
+                打开软件后在下半区输入对方 9 位 ID 回车，输入对方本机验证码（或点击请求对方屏幕前手动同意）即可连接。点击窗口右缘「‹ 快捷」可展开抽屉，将连接过的机器固定并修改本地备注。
+              </div>
+            </div>
+
+            <div id="help-proxy" class="detail-pane" data-subtab-pane>
+              <div class="showcase-img-wrap">
+                <img src="/assets/demo-proxy-switch.gif" alt="代理切换保持连接演示 GIF" />
+              </div>
+              <div class="qa-item">
+                <strong>远控过程中启停系统代理 / TUN 模式</strong>
+                物理网卡直绑机制随连接自动启用，无需额外配置。远程协助对方开关 Clash Verge、Mihomo、Sing-box 或修改代理节点时，只要底层物理宽带未断开，当前远控画面不会中断。
+              </div>
+            </div>
+
+            <div id="help-bitrate" class="detail-pane" data-subtab-pane>
+              <div class="showcase-img-wrap">
+                <img src="/assets/03-high-bitrate.gif" alt="画质与码率设置演示 GIF" />
+              </div>
+              <div class="qa-item">
+                <strong>开启真彩 4:4:4 与高帧率</strong>
+                在远控窗口顶部工具栏点击「屏幕显示」图标，可在画质菜单中选择自定义帧率（<code>60fps / 120fps</code>）、调整码率百分比滑块，并在编码选项中勾选 <code>YUV 4:4:4</code> 提升彩色文字清晰度。
+              </div>
+            </div>
+
+            <div id="help-mac" class="detail-pane" data-subtab-pane>
+              <div class="showcase-img-wrap">
+                <img src="/assets/04-mac-permissions.gif" alt="macOS 受控权限配置 GIF" />
+              </div>
+              <div class="qa-item">
+                <strong>macOS 作为被控端时的三项系统授权</strong>
+                若需要用其他设备远程控制某台 Mac，请在该 Mac 的「系统设置 › 隐私与安全性」中为 OU LINK 打开：<strong>录屏与系统录音</strong>（获取画面）、<strong>辅助功能</strong>（控制鼠标键盘）与<strong>输入监控</strong>（同步快捷键）。
+              </div>
+            </div>
+
+            <div id="help-mobile" class="detail-pane" data-subtab-pane>
+              <div class="qa-item">
+                <strong>Android 触控指针与组合键工具栏</strong>
+                手机端连接电脑后，底部工具栏内置 <code>Ctrl</code>、<code>Alt</code>、<code>Win/Cmd</code>、<code>Tab</code>、<code>Esc</code> 及方向键组合按钮，支持鼠标指针拖拽模式与双指触控缩放模式切换。
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- WINDOW 6: Self-Host Deployment, Privacy & FAQ -->
+        <article id="win-deploy" class="app-window is-hidden" data-title="私有部署、隐私与常见问题">
+          <div class="win-bar">
+            <div class="win-dots">
+              <button type="button" class="w-dot close" title="关闭窗口"></button>
+              <button type="button" class="w-dot min" title="收起窗口"></button>
+              <button type="button" class="w-dot max" title="展开大窗阅读 / 还原"></button>
+            </div>
+            <div class="win-bar-title">私有节点自建、隐私说明与 FAQ</div>
+            <div class="win-bar-actions">
+              <button type="button" class="win-chip-btn" data-expand-win="win-deploy">⤢ 展开阅读</button>
+              <button type="button" class="win-chip-btn" data-detach-win="win-deploy">❐ 拆出悬浮</button>
+            </div>
+          </div>
+
+          <div class="win-content" data-tab-scope="deploy">
+            <div class="win-subnav">
+              <button type="button" class="subtab-btn active" data-subtab-btn="dep-docker">1. 私有节点部署</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="dep-privacy">2. 隐私与加密架构</button>
+              <button type="button" class="subtab-btn" data-subtab-btn="dep-faq">3. 常见问题解答</button>
+            </div>
+
+            <div id="dep-docker" class="detail-pane active" data-subtab-pane>
+              <p class="detail-lead">
+                客户端已默认预置可用连接节点；若希望在自有服务器（下方采用文档保留示例 IP <code>203.0.113.10</code>）部署独立信令与中继，可使用 Docker Compose 启动并开启 <code>-k _</code> 强制公钥校验：
+              </p>
+              <div class="code-block">
+                <button type="button" class="copy-btn" data-copy-id="docker-yml">复制配置</button>
+                <pre id="docker-yml"><code>services:
   hbbs:
     image: rustdesk/rustdesk-server:latest
     command: hbbs -r 203.0.113.10:21117 -k _
@@ -491,193 +593,90 @@
       - ./data:/root
     network_mode: "host"
     restart: unless-stopped</code></pre>
+              </div>
+              <div class="qa-item">
+                <strong>防火墙放行端口说明</strong>
+                请在服务器安全组放行 <code>TCP 21115–21117</code> 与 <code>UDP 21116</code>。启动后读取 <code>./data/id_ed25519.pub</code> 中的公钥，与服务器 IP 一并填入客户端「设置 › 网络 › ID/中继服务器」。
+              </div>
             </div>
-            <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px">
-              启动后查看 <code>./data/id_ed25519.pub</code> 获取服务端公钥，将示例 IP <code>203.0.113.10</code> 与对应公钥填入客户端「设置 › 网络 › ID/中继服务器」即可。
-            </p>
-          </div>
 
-          <div id="deploy-win" style="display:none" data-tab-pane="deploy-tabs">
-            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
-              仓库 <code>deploy/</code> 目录同时提供了 Windows Server 自动化部署脚本：
-            </p>
-            <div class="code-box selectable">
-              <button type="button" class="copy-code-btn" data-copy-target="code-ps">复制命令</button>
-              <pre id="code-ps"><code>git clone https://github.com/cshaizhihao/OU-LINK.git
-cd OU-LINK
-powershell -ExecutionPolicy Bypass -File .\deploy\install-oulink-server.ps1</code></pre>
+            <div id="dep-privacy" class="detail-pane" data-subtab-pane>
+              <div class="qa-item">
+                <strong>1. 零集中式账号数据库</strong>
+                软件移除了账号注册登录与云端地址簿接口，本机保存的最近连接记录与设备备注仅存放在操作系统本地用户配置目录中，不向外部上传。
+              </div>
+              <div class="qa-item">
+                <strong>2. 端到端加密传输（Ed25519 + NaCl）</strong>
+                信令握手阶段通过 <code>Ed25519</code> 公钥校验服务端合法性；桌面画面、剪贴板与文件流全程使用会话密钥端到端加密，中继服务器仅转发密文包，无法读取内容。
+              </div>
+              <div class="qa-item">
+                <strong>3. 完整源码与构建流程公开（AGPL-3.0）</strong>
+                所有客户端改动、物理网卡绑定模块与多平台自动化打包脚本均公开于 GitHub 仓库，支持独立审查与自行编译。
+              </div>
+            </div>
+
+            <div id="dep-faq" class="detail-pane" data-subtab-pane>
+              <div class="qa-item">
+                <strong>Q：临时协助朋友修电脑，发哪个版本最省事？</strong>
+                Windows 系统推荐发送 <code>portable.exe</code> 免安装单文件版，对方双击即可看到本机 9 位 ID，协助结束后直接关闭窗口即退出，不留后台服务。
+              </div>
+              <div class="qa-item">
+                <strong>Q：如何同时打开两个说明窗口对照查看？</strong>
+                点击任意窗口右上角的「<code>❐ 拆出悬浮</code>」（或直接用鼠标按住窗口顶部标题栏拖动），即可将该窗口独立拆出摆放，再从底部导航栏点开第二个窗口同屏查看。
+              </div>
+              <div class="qa-item">
+                <strong>Q：对方把代理配置改错导致全机无法上网，远控也会断吗？</strong>
+                只要对方电脑的物理路由器与宽带本身仍连通外网，即便代理分流规则错误导致浏览器断网，绑定在物理网卡上的 OU LINK 会话依然可以正常操作帮对方恢复配置。
+              </div>
             </div>
           </div>
+        </article>
 
-          <div id="deploy-ports" style="display:none" data-tab-pane="deploy-tabs">
-            <table class="mini-table">
-              <thead>
-                <tr>
-                  <th>协议与端口</th>
-                  <th>对应组件</th>
-                  <th>用途说明</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="mono">TCP 21115 / 21116</td>
-                  <td>hbbs 信令服务</td>
-                  <td>NAT 类型检测与 TCP ID 注册握手</td>
-                </tr>
-                <tr>
-                  <td class="mono">UDP 21116</td>
-                  <td>hbbs 信令服务</td>
-                  <td>设备在线心跳与点对点打洞协调</td>
-                </tr>
-                <tr>
-                  <td class="mono">TCP 21117</td>
-                  <td>hbbr 中继服务</td>
-                  <td>无法直连时的加密中继流量转发</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
       </section>
-
-      <!-- WINDOW 6: Privacy, Compliance & FAQ Window (Opens via Dock or /privacy/) -->
-      <section id="win-about" class="app-window is-hidden" data-title="隐私安全与常见问题">
-        <div class="win-titlebar overlay-drag">
-          <div class="win-lights">
-            <button type="button" class="w-dot close" title="关闭窗口"></button>
-            <button type="button" class="w-dot min" title="最小化"></button>
-            <button type="button" class="w-dot max" title="最大化 / 还原"></button>
-          </div>
-          <div class="win-title">隐私安全说明与常见问题</div>
-          <div class="seg-track" data-tab-group="about-tabs">
-            <button type="button" class="seg-btn active" data-tab-target="about-privacy">隐私与开源合规</button>
-            <button type="button" class="seg-btn" data-tab-target="about-faq">常见问题 FAQ</button>
-          </div>
-        </div>
-
-        <div class="win-body">
-          <div id="about-privacy" class="info-cards" data-tab-pane="about-tabs">
-            <div class="info-card">
-              <strong>1. 本地数据存储（无账号系统）</strong>
-              OU LINK 不设用户注册与云端地址簿数据库。客户端内的连接历史、快捷设备列表及备注名称仅保存在本机用户配置目录中，不向外部上传设备清单。
-            </div>
-            <div class="info-card">
-              <strong>2. 端到端加密传输（Ed25519 + NaCl）</strong>
-              信令阶段使用 <code>Ed25519</code> 公钥校验服务端身份，会话画面、剪贴板与文件传输采用协商密钥进行端到端加密；即使流量经过中继节点转发，中继端亦无法解密会话内容。
-            </div>
-            <div class="info-card">
-              <strong>3. 主动授权与开源可审计（GNU AGPL-3.0）</strong>
-              受控连接需验证本机动态验证码或由受控端用户手动点击同意。全部客户端源码、网卡绑定模块与 GitHub Actions 构建配置均公开在 <a href="https://github.com/cshaizhihao/OU-LINK" target="_blank" rel="noopener" style="text-decoration:underline">cshaizhihao/OU-LINK</a> 仓库供审阅。
-            </div>
-          </div>
-
-          <div id="about-faq" class="info-cards" style="display:none" data-tab-pane="about-tabs">
-            <div class="info-card">
-              <strong>Q：单次帮朋友排查电脑问题，推荐发哪个安装包？</strong>
-              Windows 用户建议发送 <code>portable.exe</code> 免安装单文件版，双击即可显示 ID，关闭窗口即退出；长期自用无人值守主机可安装 <code>install.exe</code> 服务版。
-            </div>
-            <div class="info-card">
-              <strong>Q：为什么不开启登录同步功能？</strong>
-              远程控制涉及较高设备权限，省去集中式账号系统可减少云端凭据管理风险与使用门槛；常用设备可通过客户端右侧「快捷」抽屉固定在本地。
-            </div>
-            <div class="info-card">
-              <strong>Q：如何恢复分屏布局或同时查看多个窗口？</strong>
-              直接拖拽任意窗口标题栏即可进入自由层叠多窗模式；点击顶部栏「⊞ 分屏平铺」可一键恢复三窗整齐排列。
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- WINDOW 7: Live Simulated Remote Session Window (Triggered by clicking "发起连接 →") -->
-      <section id="win-session" class="app-window is-hidden" data-title="模拟远控会话">
-        <div class="win-titlebar overlay-drag">
-          <div class="win-lights">
-            <button type="button" class="w-dot close" title="断开并关闭演示窗口"></button>
-            <button type="button" class="w-dot min" title="最小化"></button>
-            <button type="button" class="w-dot max" title="最大化 / 还原"></button>
-          </div>
-          <div class="win-title">正在演示远控 · <span id="sess-peer-title" class="mono">测试主机-Win (315 704 289)</span></div>
-          <button type="button" id="sess-disconnect-btn" class="mini-btn">结束演示</button>
-        </div>
-
-        <div class="win-body">
-          <div class="session-hud mono">
-            <span>● 端到端加密已建立</span>
-            <span>物理接口: en0 直绑</span>
-            <span>色彩: YUV 4:4:4 · 60 FPS</span>
-            <span>RTT: <strong id="sess-live-rtt" style="color:#34d399">16 ms</strong></span>
-          </div>
-          <div class="session-screen mono">
-            <div style="color:#94a3b8"># 远控会话演示画面（全脱敏模拟终端）</div>
-            <div>PS C:\Users\demo&gt; ipconfig</div>
-            <div style="color:#38bdf8">Ethernet adapter 以太网 (物理网卡): IPv4 192.168.1.120</div>
-            <div style="color:#f59e0b">Unknown adapter Mihomo-TUN: IPv4 198.18.0.1 (已开启全局规则)</div>
-            <div style="color:#34d399;margin-top:6px">[状态] 远端 TUN 虚拟网卡已启用，当前 OU LINK 控制会话保持连接未中断。</div>
-          </div>
-        </div>
-      </section>
-
     </main>
 
-    <!-- Bottom Floating Glass Dock -->
-    <nav class="os-dock-wrap" aria-label="窗口切换程序坞">
-      <div class="os-dock">
-        <button type="button" class="dock-item open focused" data-win="win-client">
-          <span class="dock-icon"><img src="/assets/favicon.png" alt="" /></span>
-          <span class="dock-label">客户端</span>
-          <span class="dock-dot"></span>
-        </button>
-        <button type="button" class="dock-item open" data-win="win-download">
-          <span class="dock-icon">⬇</span>
-          <span class="dock-label">多端下载</span>
-          <span class="dock-dot"></span>
-        </button>
-        <button type="button" class="dock-item open" data-win="win-tech">
-          <span class="dock-icon">⇄</span>
-          <span class="dock-label">路由与画质</span>
-          <span class="dock-dot"></span>
-        </button>
-        <div class="dock-sep"></div>
-        <button type="button" class="dock-item" data-win="win-help">
-          <span class="dock-icon">📖</span>
-          <span class="dock-label">GIF 指南</span>
-          <span class="dock-dot"></span>
-        </button>
-        <button type="button" class="dock-item" data-win="win-deploy">
-          <span class="dock-icon">&gt;_</span>
-          <span class="dock-label">私有部署</span>
-          <span class="dock-dot"></span>
-        </button>
-        <button type="button" class="dock-item" data-win="win-about">
-          <span class="dock-icon">🛡</span>
-          <span class="dock-label">隐私与问答</span>
-          <span class="dock-dot"></span>
-        </button>
-        <button type="button" id="dock-session" class="dock-item" data-win="win-session" style="display:none">
-          <span class="dock-icon">🖥</span>
-          <span class="dock-label">远控会话</span>
-          <span class="dock-dot"></span>
-        </button>
+    <!-- Companion Simulated Remote Session Pop-out Window -->
+    <article id="win-session" class="app-window companion-win is-hidden" data-title="模拟远控会话窗口">
+      <div class="win-bar">
+        <div class="win-dots">
+          <button type="button" class="w-dot close" title="结束演示会话"></button>
+          <button type="button" class="w-dot min" title="收起"></button>
+          <button type="button" class="w-dot max" title="放大 / 还原"></button>
+        </div>
+        <div class="win-bar-title">远控会话演示 · <span id="sess-peer-label" class="mono">测试主机-Win</span></div>
+        <div class="win-bar-actions">
+          <button type="button" id="close-sess-btn" class="win-chip-btn">断开演示</button>
+        </div>
+      </div>
+      <div class="win-content" style="padding:14px 16px">
+        <div style="display:flex;justify-content:space-between;padding:7px 11px;border-radius:8px;background:#181a20;color:#d1d5db;font-size:11.5px;margin-bottom:10px" class="mono">
+          <span>● E2EE 已加密</span>
+          <span>接口: en0 直绑</span>
+          <span>YUV 4:4:4 · 60 FPS</span>
+          <span style="color:#34d399" id="sess-rtt">16 ms</span>
+        </div>
+        <div class="code-block mono" style="font-size:11.5px">
+          <div style="color:#94a3b8"># 多窗口同屏演示（可按住本窗口标题栏自由拖动位置）</div>
+          <div>PS C:\Users\demo&gt; ipconfig</div>
+          <div style="color:#38bdf8">Ethernet adapter 物理网卡: 192.168.1.120</div>
+          <div style="color:#f59e0b">Unknown adapter Mihomo-TUN: 198.18.0.1 (全局开启)</div>
+          <div style="color:#34d399;margin-top:5px">[状态] 远端虚拟网卡已接管默认路由，当前远控连接保持稳定。</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Bottom Airy Floating Window Switcher Dock -->
+    <nav class="dock-container" aria-label="功能窗口导航">
+      <div class="dock-bar">
+        <button type="button" class="dock-tab active" data-open-stage="win-client">客户端预览</button>
+        <button type="button" class="dock-tab" data-open-stage="win-intro">原理与画质介绍</button>
+        <button type="button" class="dock-tab" data-open-stage="win-compare">版本差异对比</button>
+        <div class="dock-divider"></div>
+        <button type="button" class="dock-tab" data-open-stage="win-download">多平台下载</button>
+        <button type="button" class="dock-tab" data-open-stage="win-help">GIF 实操指南</button>
+        <button type="button" class="dock-tab" data-open-stage="win-deploy">私有部署与问答</button>
       </div>
     </nav>
-  </div>
-
-  <!-- Cmd+K / Ctrl+K Spotlight Command Palette -->
-  <div id="cmdk-backdrop" class="cmdk-backdrop">
-    <div class="cmdk-modal">
-      <input id="cmdk-input" class="cmdk-input" type="text" placeholder="输入关键词切换窗口或执行操作..." />
-      <div class="cmdk-list">
-        <button type="button" class="cmdk-item" data-cmd-win="win-client"><span>打开：客户端交互预览</span><span>窗口 1</span></button>
-        <button type="button" class="cmdk-item" data-cmd-win="win-download"><span>打开：多平台客户端下载 (.dmg / .exe / .apk)</span><span>窗口 2</span></button>
-        <button type="button" class="cmdk-item" data-cmd-win="win-tech"><span>打开：物理网卡防断连与 4:4:4 色彩实测</span><span>窗口 3</span></button>
-        <button type="button" class="cmdk-item" data-cmd-win="win-help"><span>打开：图文与 GIF 操作使用指南</span><span>窗口 4</span></button>
-        <button type="button" class="cmdk-item" data-cmd-win="win-deploy"><span>打开：Docker 私有信令中继部署配置</span><span>窗口 5</span></button>
-        <button type="button" class="cmdk-item" data-cmd-win="win-about"><span>打开：隐私安全说明与常见问题 FAQ</span><span>窗口 6</span></button>
-        <button type="button" class="cmdk-item" data-cmd-action="tile"><span>布局：整理为三窗分屏平铺</span><span>视图</span></button>
-        <button type="button" class="cmdk-item" data-cmd-action="free"><span>布局：切换为自由可拖拽多窗口</span><span>视图</span></button>
-        <button type="button" class="cmdk-item" data-cmd-action="theme"><span>外观：切换浅色 / 深色模式</span><span>主题</span></button>
-      </div>
-    </div>
   </div>
 </body>
 </html>
