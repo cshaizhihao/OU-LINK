@@ -6,7 +6,7 @@ on:
       release-tag:
         description: "GitHub Release tag to publish artifacts to"
         required: false
-        default: "v1.5.3-oulink.2"
+        default: "v1.5.3-oulink.3"
       target-platform:
         description: "Platforms to build (all, windows, macos, android)"
         required: false
@@ -31,7 +31,7 @@ env:
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   NDK_VERSION: "r28c"
   VERSION: "1.5.3"
-  RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release-tag || 'v1.5.3-oulink.2' }}
+  RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release-tag || 'v1.5.3-oulink.3' }}
 
 jobs:
   generate-bridge:
@@ -192,13 +192,14 @@ jobs:
           mkdir -p ./dist
           cp ./target/release/rustdesk-portable-packer.exe ./dist/OU-LINK-${{ env.VERSION }}-windows-x64-portable.exe
           cp ./target/release/rustdesk-portable-packer.exe ./dist/OU-LINK-${{ env.VERSION }}-windows-x64-install.exe
+          powershell.exe -NoProfile -Command "Compress-Archive -Path './dist/OU-LINK-${{ env.VERSION }}-windows-x64-portable.exe' -DestinationPath './dist/OU-LINK-${{ env.VERSION }}-windows-x64-portable.zip' -Force"
           ls -lh ./dist/
 
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: OU-LINK-windows-x64
-          path: ./dist/OU-LINK-*.exe
+          path: ./dist/OU-LINK-*
 
       - name: Publish Windows Executables to GitHub Release
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844
@@ -208,6 +209,7 @@ jobs:
           prerelease: false
           files: |
             ./dist/OU-LINK-${{ env.VERSION }}-windows-x64-portable.exe
+            ./dist/OU-LINK-${{ env.VERSION }}-windows-x64-portable.zip
             ./dist/OU-LINK-${{ env.VERSION }}-windows-x64-install.exe
 
   build-macos:

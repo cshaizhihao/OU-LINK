@@ -207,8 +207,10 @@ pub fn ipv4_to_ipv6(addr: String, ipv4: bool) -> String {
 /// synthesized IPv6 leads on a v6-only host. Preferred, not proven reachable: what `test_target`
 /// falls back to, and what the controller's NAT test takes as is to spare itself the proof.
 async fn resolve_target(target: &str) -> ResultType<SocketAddr> {
-    tokio::net::lookup_host(target)
-        .await?
+    let addrs: Vec<SocketAddr> = tokio::net::lookup_host(target).await?.collect();
+    crate::phys_net::filter_or_resolve_fake_ip(target, addrs)
+        .await
+        .into_iter()
         .next()
         .context(format!("Failed to look up host for {target}"))
 }
@@ -218,6 +220,7 @@ async fn resolve_target(target: &str) -> ResultType<SocketAddr> {
 /// would not do. For the rendezvous registration and the punch reply, which live on what it picks.
 async fn test_target(target: &str) -> ResultType<SocketAddr> {
     if let Ok(addrs) = tokio::net::lookup_host(target).await {
+        let addrs = crate::phys_net::filter_or_resolve_fake_ip(target, addrs.collect()).await;
         for candidate in addrs {
             let local = Config::get_any_listen_addr(candidate.is_ipv4());
             if let Ok(sock) = crate::tcp::new_socket_for_remote(local, Some(candidate), true, true)

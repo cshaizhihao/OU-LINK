@@ -688,6 +688,206 @@ fn detect_physical_nic() -> CachedPhysNic {
     }
 }
 
+fn extract_domain_name(target: &str) -> Option<&str> {
+    let trimmed = target.trim();
+    if trimmed.is_empty() || trimmed.starts_with('[') {
+        return None;
+    }
+    let host = match trimmed.rsplit_once(':') {
+        Some((h, p)) if !h.contains(':') && p.chars().all(|c| c.is_ascii_digit()) => h,
+        _ => trimmed,
+    };
+    if host.is_empty() || host.parse::<IpAddr>().is_ok() || !host.contains('.') {
+        return None;
+    }
+    Some(host.trim_end_matches('.'))
+}
+
+fn build_dns_a_query(domain: &str, tx_id: u16) -> Option<Vec<u8>> {
+    if domain.is_empty() || domain.len() > 253 {
+        return None;
+    }
+    let mut pkt = Vec::with_capacity(64);
+    pkt.extend_from_slice(&tx_id.to_be_bytes());
+    pkt.extend_from_slice(&0x0100u16.to_be_bytes()); // standard query, RD=1
+    pkt.extend_from_slice(&1u16.to_be_bytes()); // QDCOUNT=1
+    pkt.extend_from_slice(&0u16.to_be_bytes()); // ANCOUNT=0
+    pkt.extend_from_slice(&0u16.to_be_bytes()); // NSCOUNT=0
+    pkt.extend_from_slice(&0u16.to_be_bytes()); // ARCOUNT=0
+    for label in domain.split('.') {
+        let b = label.as_bytes();
+        if b.is_empty() || b.len() > 63 {
+            return None;
+        }
+        pkt.push(b.len() as u8);
+        pkt.extend_from_slice(b);
+    }
+    pkt.push(0);
+    pkt.extend_from_slice(&1u16.to_be_bytes()); // QTYPE = A
+    pkt.extend_from_slice(&1u16.to_be_bytes()); // QCLASS = IN
+    Some(pkt)
+}
+
+fn skip_dns_name(buf: &[u8], mut pos: usize) -> Option<usize> {
+    let mut steps = 0usize;
+    loop {
+        let len = *buf.get(pos)?;
+        if len == 0 {
+            return Some(pos + 1);
+        }
+        if (len & 0xC0) == 0xC0 {
+            let _ = *buf.get(pos + 1)?;
+            return Some(pos + 2);
+        }
+        if (len & 0xC0) != 0 {
+            return None;
+        }
+        pos = pos.checked_add(1 + len as usize)?;
+        if pos > buf.len() {
+            return None;
+        }
+        steps += 1;
+        if steps > 64 {
+            return None;
+        }
+    }
+}
+
+fn parse_dns_a_response(buf: &[u8], expected_tx_id: u16) -> Vec<Ipv4Addr> {
+    let mut out = Vec::new();
+    if buf.len() < 12 {
+        return out;
+    }
+    let tx_id = u16::from_be_bytes([buf[0], buf[1]]);
+    let flags = u16::from_be_bytes([buf[2], buf[3]]);
+    if tx_id != expected_tx_id || (flags & 0x8000) == 0 || (flags & 0x000F) != 0 {
+        return out;
+    }
+    let qd_count = u16::from_be_bytes([buf[4], buf[5]]) as usize;
+    let an_count = u16::from_be_bytes([buf[6], buf[7]]) as usize;
+    let mut pos = 12usize;
+    for _ in 0..qd_count {
+        let Some(next) = skip_dns_name(buf, pos) else {
+            return out;
+        };
+        let Some(after_q) = next.checked_add(4) else {
+            return out;
+        };
+        if after_q > buf.len() {
+            return out;
+        }
+        pos = after_q;
+    }
+    for _ in 0..an_count.min(32) {
+        let Some(next) = skip_dns_name(buf, pos) else {
+            break;
+        };
+        let Some(hdr_end) = next.checked_add(10) else {
+            break;
+        };
+        let Some(hdr) = buf.get(next..hdr_end) else {
+            break;
+        };
+        let rtype = u16::from_be_bytes([hdr[0], hdr[1]]);
+        let rclass = u16::from_be_bytes([hdr[2], hdr[3]]);
+        let rdlen = u16::from_be_bytes([hdr[8], hdr[9]]) as usize;
+        let Some(rdata_end) = hdr_end.checked_add(rdlen) else {
+            break;
+        };
+        let Some(rdata) = buf.get(hdr_end..rdata_end) else {
+            break;
+        };
+        if rtype == 1 && rclass == 1 && rdata.len() == 4 {
+            let ip = Ipv4Addr::new(rdata[0], rdata[1], rdata[2], rdata[3]);
+            if !ip.is_unspecified()
+                && !ip.is_loopback()
+                && !ip.is_link_local()
+                && !is_proxy_tun_ipv4(ip)
+                && !out.contains(&ip)
+            {
+                out.push(ip);
+            }
+        }
+        pos = rdata_end;
+    }
+    out
+}
+
+async fn query_real_ipv4_on_physical_nic(domain: &str) -> Vec<Ipv4Addr> {
+    const PUBLIC_DNS: [Ipv4Addr; 3] = [
+        Ipv4Addr::new(223, 5, 5, 5),
+        Ipv4Addr::new(119, 29, 29, 29),
+        Ipv4Addr::new(1, 1, 1, 1),
+    ];
+    let tx_base = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| (d.subsec_nanos() as u16) ^ ((d.as_secs() as u16).rotate_left(5)))
+        .unwrap_or(0x4B1D)
+        ^ 0x5A3C;
+    for (idx, dns_ip) in PUBLIC_DNS.iter().enumerate() {
+        let tx_id = tx_base.wrapping_add(idx as u16);
+        let Some(query) = build_dns_a_query(domain, tx_id) else {
+            return Vec::new();
+        };
+        let dns_addr = SocketAddr::new(IpAddr::V4(*dns_ip), 53);
+        let Ok(sock) = tokio::net::UdpSocket::bind("0.0.0.0:0").await else {
+            continue;
+        };
+        bind_tokio_udp_to_physical(&sock, Some(dns_addr));
+        if sock.send_to(&query, dns_addr).await.is_err() {
+            continue;
+        }
+        let mut resp = [0u8; 512];
+        if let Ok(Ok((n, _))) =
+            tokio::time::timeout(Duration::from_millis(600), sock.recv_from(&mut resp)).await
+        {
+            let ips = parse_dns_a_response(&resp[..n], tx_id);
+            if !ips.is_empty() {
+                return ips;
+            }
+        }
+    }
+    Vec::new()
+}
+
+/// Replaces `198.18.0.0/15` Fake-IP DNS answers with real public IPv4 records queried directly
+/// over the physical NIC so stopping or toggling a Fake-IP TUN proxy mid-session never orphans
+/// signaling or relay sockets.
+pub async fn filter_or_resolve_fake_ip(
+    target_display: &str,
+    os_addrs: Vec<SocketAddr>,
+) -> Vec<SocketAddr> {
+    let has_fake_ip = os_addrs
+        .iter()
+        .any(|a| matches!(a.ip(), IpAddr::V4(v4) if is_proxy_tun_ipv4(v4)));
+    if !has_fake_ip {
+        return os_addrs;
+    }
+    if Config::get_socks().is_some() || Config::get_option("disable-physical-nic-bind") == "Y" {
+        return os_addrs;
+    }
+    let Some(port) = os_addrs.first().map(|a| a.port()) else {
+        return os_addrs;
+    };
+    let Some(domain) = extract_domain_name(target_display) else {
+        return os_addrs;
+    };
+    let real_v4 = query_real_ipv4_on_physical_nic(domain).await;
+    if real_v4.is_empty() {
+        return os_addrs;
+    }
+    let mut merged: Vec<SocketAddr> = real_v4
+        .into_iter()
+        .map(|ip| SocketAddr::new(IpAddr::V4(ip), port))
+        .collect();
+    for a in os_addrs {
+        if !matches!(a.ip(), IpAddr::V4(v4) if is_proxy_tun_ipv4(v4)) && !merged.contains(&a) {
+            merged.push(a);
+        }
+    }
+    merged
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -716,6 +916,32 @@ mod tests {
         assert!(is_proxy_tun_ipv4(Ipv4Addr::new(198, 18, 0, 1)));
         assert!(is_proxy_tun_ipv4(Ipv4Addr::new(198, 19, 255, 254)));
         assert!(!is_proxy_tun_ipv4(Ipv4Addr::new(192, 168, 1, 1)));
-        assert!(!is_proxy_tun_ipv4(Ipv4Addr::new(181, 214, 99, 18)));
+        assert!(!is_proxy_tun_ipv4(Ipv4Addr::new(203, 0, 113, 10)));
+    }
+
+    #[test]
+    fn builds_and_parses_dns_a_packet() {
+        assert_eq!(
+            extract_domain_name("rs-ny.rustdesk.com:21116"),
+            Some("rs-ny.rustdesk.com")
+        );
+        assert_eq!(extract_domain_name("198.18.0.10:21116"), None);
+        let q = build_dns_a_query("rs-ny.rustdesk.com", 0x1234).unwrap();
+        let mut resp = Vec::new();
+        resp.extend_from_slice(&0x1234u16.to_be_bytes());
+        resp.extend_from_slice(&0x8180u16.to_be_bytes());
+        resp.extend_from_slice(&1u16.to_be_bytes());
+        resp.extend_from_slice(&2u16.to_be_bytes());
+        resp.extend_from_slice(&0u16.to_be_bytes());
+        resp.extend_from_slice(&0u16.to_be_bytes());
+        resp.extend_from_slice(&q[12..]);
+        // First answer: Fake-IP 198.18.0.5 (must be filtered out)
+        resp.extend_from_slice(&[0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 198, 18, 0, 5]);
+        // Second answer: Real public IPv4 203.0.113.25
+        resp.extend_from_slice(&[0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 203, 0, 113, 25]);
+        assert_eq!(
+            parse_dns_a_response(&resp, 0x1234),
+            vec![Ipv4Addr::new(203, 0, 113, 25)]
+        );
     }
 }

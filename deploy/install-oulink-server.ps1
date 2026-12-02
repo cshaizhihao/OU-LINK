@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $false)]
-    [string]$ServerHost = "181.214.99.18",
+    [string]$ServerHost = "203.0.113.10",
 
     [Parameter(Mandatory = $false)]
     [string]$PrivateKeyBase64 = "",

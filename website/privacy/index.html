@@ -6,8 +6,8 @@
   <title>隐私安全与开源合规说明 · OU LINK</title>
   <meta name="description" content="OU LINK 是基于 RustDesk 1.5.3 构建的开源跨平台远程桌面客户端（macOS / Windows / Android），支持物理网卡接口直绑防代理切换断连、免账号本地使用、自定义高码率与 YUV 4:4:4 色彩传输。" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261202s2" />
-  <script src="/app.js?v=20261202s2" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261202s3" />
+  <script src="/app.js?v=20261202s3" defer></script>
 </head>
 <body data-entry-window="win-deploy" data-entry-subtab="dep-privacy">
   <canvas id="bg-canvas"></canvas>
@@ -43,7 +43,7 @@
       <section class="editorial-intro" aria-label="产品介绍">
         <div class="intro-eyebrow">
           <span class="live-dot"></span>
-          <span>免注册免登录 · 内置加密节点即开即连 · AGPL-3.0 开源</span>
+          <span>免注册免登录 · 跨网 P2P 直连即开即用 · AGPL-3.0 开源</span>
         </div>
 
         <div class="intro-heading-row">
@@ -254,8 +254,8 @@
                   <span>建立信令与数据连接前自动解析真实网关网卡，通过 <code>IP_BOUND_IF</code>（macOS）与 <code>IP_UNICAST_IF</code>（Windows）锁定出口网卡。</span>
                 </div>
                 <div class="point-box">
-                  <strong>② 过滤虚拟网卡打洞候选</strong>
-                  <span>在 P2P 候选收集阶段自动排除 <code>utun</code>、<code>Mihomo</code>、<code>Clash</code>、<code>Wintun</code> 等虚拟适配器地址，防止无效握手超时。</span>
+                  <strong>② 防 Fake-IP 真实 DNS 解析与候选过滤</strong>
+                  <span>开启代理时通过物理网卡直查真实公网 IPv4（跳过 <code>198.18.0.0/15</code> 伪地址），并在 P2P 候选收集时排除 <code>utun</code>、<code>Mihomo</code>、<code>Wintun</code> 等虚拟适配器。</span>
                 </div>
               </div>
 
@@ -417,7 +417,7 @@
               <button type="button" class="w-dot min" title="收起窗口"></button>
               <button type="button" class="w-dot max" title="展开大窗 / 还原"></button>
             </div>
-            <div class="win-bar-title">下载多平台客户端 · v1.5.3-oulink.2</div>
+            <div class="win-bar-title">下载多平台客户端 · 最新正式版</div>
             <div class="win-bar-actions">
               <a class="win-chip-btn" href="https://github.com/cshaizhihao/OU-LINK/releases/latest" target="_blank" rel="noopener">GitHub Releases ↗</a>
               <button type="button" class="win-chip-btn" data-detach-win="win-download">❐ 拆出悬浮</button>
@@ -438,7 +438,7 @@
                   <strong>macOS · Apple Silicon 版 <span class="rec-slot"></span></strong>
                   <span>适用于 M1 / M2 / M3 / M4 芯片 Mac · <code>OU-LINK-1.5.3-macos-arm64.dmg</code> (31.0 MB)</span>
                 </div>
-                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-macos-arm64.dmg">下载 .dmg</a>
+                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/latest/download/OU-LINK-1.5.3-macos-arm64.dmg">下载 .dmg</a>
               </div>
 
               <div class="dl-item" data-os="mac">
@@ -446,15 +446,18 @@
                   <strong>macOS · Intel 版</strong>
                   <span>适用于 Intel 芯片 Mac · <code>OU-LINK-1.5.3-macos-x86_64.dmg</code> (37.0 MB)</span>
                 </div>
-                <a class="dl-action alt" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-macos-x86_64.dmg">下载 .dmg</a>
+                <a class="dl-action alt" href="https://github.com/cshaizhihao/OU-LINK/releases/latest/download/OU-LINK-1.5.3-macos-x86_64.dmg">下载 .dmg</a>
               </div>
 
               <div class="dl-item" data-os="win">
                 <div class="dl-item-meta">
                   <strong>Windows 10/11 · 免安装绿色单文件版 <span class="rec-slot"></span></strong>
-                  <span>双击即用、关闭即退，适合临时协助亲友或客户 · <code>portable.exe</code> (24.8 MB)</span>
+                  <span>双击即用、关闭即退；Edge/Chrome 推荐下载 <code>.zip</code> 免下载栏拦截（首次运行如遇 SmartScreen 点「更多信息 › 仍要运行」）</span>
                 </div>
-                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-windows-x64-portable.exe">下载单文件版</a>
+                <div style="display:flex;gap:8px;flex-shrink:0">
+                  <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/latest/download/OU-LINK-1.5.3-windows-x64-portable.zip">下载 .zip</a>
+                  <a class="dl-action alt" href="https://github.com/cshaizhihao/OU-LINK/releases/latest/download/OU-LINK-1.5.3-windows-x64-portable.exe">直下 .exe</a>
+                </div>
               </div>
 
               <div class="dl-item" data-os="win">
@@ -462,7 +465,7 @@
                   <strong>Windows 10/11 · 系统服务安装版</strong>
                   <span>支持开机自启、锁屏密码输入与 UAC 弹窗操作，适合固定主机 · <code>install.exe</code> (24.8 MB)</span>
                 </div>
-                <a class="dl-action alt" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-windows-x64-install.exe">下载安装版</a>
+                <a class="dl-action alt" href="https://github.com/cshaizhihao/OU-LINK/releases/latest/download/OU-LINK-1.5.3-windows-x64-install.exe">下载安装版</a>
               </div>
 
               <div class="dl-item" data-os="android">
@@ -470,7 +473,7 @@
                   <strong>Android · 64 位手机与平板客户端 <span class="rec-slot"></span></strong>
                   <span>独立应用包名可与原版共存，内置远程修饰快捷键栏 · <code>arm64.apk</code> (30.2 MB)</span>
                 </div>
-                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/download/v1.5.3-oulink.2/OU-LINK-1.5.3-android-arm64.apk">下载 .apk</a>
+                <a class="dl-action" href="https://github.com/cshaizhihao/OU-LINK/releases/latest/download/OU-LINK-1.5.3-android-arm64.apk">下载 .apk</a>
               </div>
             </div>
           </div>
@@ -573,7 +576,7 @@
 
             <div id="dep-docker" class="detail-pane active" data-subtab-pane>
               <p class="detail-lead">
-                客户端已默认预置可用连接节点；若希望在自有服务器（下方采用文档保留示例 IP <code>203.0.113.10</code>）部署独立信令与中继，可使用 Docker Compose 启动并开启 <code>-k _</code> 强制公钥校验：
+                客户端默认通过公共寻址节点实现跨网 P2P 打洞直连，无需自建即可即开即用；若希望在自有服务器（下方采用文档保留示例 IP <code>203.0.113.10</code>）部署独立信令与中继，可使用 Docker Compose 启动并开启 <code>-k _</code> 强制公钥校验：
               </p>
               <div class="code-block">
                 <button type="button" class="copy-btn" data-copy-id="docker-yml">复制配置</button>

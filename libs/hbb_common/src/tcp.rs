@@ -133,7 +133,13 @@ impl FramedStream {
         local_addr: Option<SocketAddr>,
         ms_timeout: u64,
     ) -> ResultType<Self> {
-        for remote_addr in lookup_host(&remote_addr).await? {
+        let target_str = remote_addr.to_string();
+        let resolved = crate::phys_net::filter_or_resolve_fake_ip(
+            &target_str,
+            lookup_host(&remote_addr).await?.collect(),
+        )
+        .await;
+        for remote_addr in resolved {
             let local = if let Some(addr) = local_addr {
                 addr
             } else {
